@@ -221,7 +221,7 @@ td button{min-height:36px;padding:4px 10px;font-size:13px}
 <div class="blk"><h2>Comparison<button type="button" class="i" data-tip="cmp" aria-label="What is this?">i</button></h2>
 <div class="scroll"><table class="ovt"><thead><tr><th class="ck"><input type="checkbox" id="selAll" aria-label="Tick every listed row"></th><th>Unit</th><th>Tested</th><th class="n">Air in °F</th><th class="n">gpm</th><th class="n">Rise °F</th><th class="n">Approach</th><th class="n">SCT °F</th><th class="n">Subcool</th><th class="n">Superheat</th><th class="n">Comp. ratio</th><th class="n">Water ΔP</th><th class="n">Headroom</th><th class="n">% RLA</th><th class="n">Imbal.</th><th class="n">Save gpm</th><th>Compressor</th><th>Findings</th><th></th></tr></thead><tbody id="ovb"></tbody></table></div>
 </div>
-<div class="cbar vz"><div id="chartNote" class="small"></div><span class="ks"><span><svg class="sh" width="13" height="13" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="var(--s-g)"/></svg>Good</span><span><svg class="sh" width="13" height="13" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1.5L12.25 10.75L1.75 10.75Z" fill="var(--s-a)" stroke-linejoin="round"/></svg>Watch</span><span><svg class="sh" width="13" height="13" viewBox="0 0 14 14" aria-hidden="true"><rect x="2.6" y="2.6" width="8.8" height="8.8" rx="2" fill="var(--s-r)"/></svg>Problem</span></span></div>
+<div class="cbar vz"><div id="chartNote" class="small"></div><span class="ks"><span><svg class="sh" style="color:var(--s-g)" width="13" height="13" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="currentColor"/></svg>Good</span><span><svg class="sh" style="color:var(--s-a)" width="13" height="13" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1.5L12.25 10.75L1.75 10.75Z" fill="currentColor" stroke-linejoin="round"/></svg>Watch</span><span><svg class="sh" style="color:var(--s-r)" width="13" height="13" viewBox="0 0 14 14" aria-hidden="true"><rect x="2.6" y="2.6" width="8.8" height="8.8" rx="2" fill="currentColor"/></svg>Problem</span></span></div>
 <div class="blk vz"><h2>Flow by unit<button type="button" class="i" data-tip="fbar" aria-label="What is this?">i</button></h2><div class="fb" id="fbars"></div></div>
 <div class="blk vz"><h2>Where each unit lands<button type="button" class="i" data-tip="map" aria-label="What is this?">i</button></h2><div class="fig"><svg id="map" role="img" aria-label="Units plotted by water rise and approach"></svg></div></div>
 </div></section>
@@ -241,6 +241,37 @@ td button{min-height:36px;padding:4px 10px;font-size:13px}
 .rep th,.rep td{padding:6px 8px;vertical-align:top}
 .rep th,.rep td{white-space:nowrap}.rep td.w{white-space:normal;min-width:220px}
 .rcus[hidden]{display:none}
+.vz{--c1:light-dark(#257de0,#338ced);--c2:light-dark(#f47230,#e76624);--c3:light-dark(#00b894,#00a888);--c4:light-dark(#f2a600,#d28e05);--c5:light-dark(#ee7fac,#e24d8b);--c6:light-dark(#008a17,#0aac23);--c7:light-dark(#6a4ce2,#9887ef);--c8:light-dark(#ec4647,#eb6263)}
+.rx{margin:6px 0 2px}
+.rsec{border-top:1px solid var(--line);margin-top:14px}
+.rsec>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;min-height:48px;padding:6px 0}
+.rsec>summary::-webkit-details-marker{display:none}
+.rsec>summary::before{content:"";width:9px;height:9px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(-45deg);transition:transform .15s;flex:none;margin:0 3px}
+.rsec[open]>summary::before{transform:rotate(45deg)}
+.rsec>summary h3{margin:0!important}
+.rsb{padding-bottom:8px}
+.rchart{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:12px 0 14px;position:relative}
+.rcbar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.rct{font-size:14px}
+.sysbtn{min-height:38px;padding:6px 12px;font-size:14px;font-weight:500}
+.sysbtn b{font-weight:600}
+.sysp{border:1px solid var(--line);border-radius:8px;padding:10px;margin:0 0 10px;background:var(--zone)}
+.sysp[hidden]{display:none}
+.sysacts{display:flex;gap:4px;margin:6px 0}
+.syslist{max-height:240px;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:2px 10px}
+.syslist label[hidden]{display:none}.syslist label{display:flex;align-items:center;gap:6px;margin:0;min-height:36px;font-size:14px;color:var(--ink);cursor:pointer}
+.syslist input{width:18px;height:18px;min-height:0;margin:0;padding:0;accent-color:var(--co)}
+.rbars{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 5.2em;gap:6px 10px;align-items:center;font-size:14px}
+.rbars .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rbars .tr{position:relative;height:14px;background:var(--zone);border-radius:3px;display:flex}
+.rbars .tr i{display:block;height:100%;border-radius:2px}
+.rbars .tr i.hz{margin-left:2px;background:repeating-linear-gradient(135deg,var(--sc) 0 3px,transparent 3px 6px);box-shadow:inset 0 0 0 1px var(--sc)}
+.rbars .tr em{position:absolute;top:-3px;bottom:-3px;width:0;border-left:2px dashed var(--mut);z-index:1}
+.rbars .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+.hfig{position:relative;height:clamp(240px,45vw,320px)}.hfig svg{position:absolute;inset:0;width:100%;height:100%}
+.hleg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;margin-top:6px}.hleg span{display:inline-flex;align-items:center;gap:6px}.hleg em{width:14px;height:3px;border-radius:2px;display:inline-block}
+@media(max-width:600px){.rbars{grid-template-columns:minmax(0,8.5em) minmax(0,1fr) 4.6em;font-size:13px}}
+@media print{.rsec>summary::before,.sysbtn,.sysp,.rx{display:none!important}}
 .rep .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:14px 0 4px}
 .rep .kpis div{border:1px solid var(--line);border-radius:8px;padding:8px 10px}
 .rep .kpis b{display:block;font:600 22px/1.1 "Space Grotesk",sans-serif;white-space:nowrap}
@@ -457,7 +488,7 @@ function shapeSvg(k,cx,cy,r,fill,stroke){const sw=`stroke="${stroke}" stroke-wid
  if(k==='a')return `<path d="M${cx} ${cy-r*1.1}L${cx+r*1.05} ${cy+r*.75}L${cx-r*1.05} ${cy+r*.75}Z" fill="${fill}" ${sw} stroke-linejoin="round"/>`;
  if(k==='n')return `<circle cx="${cx}" cy="${cy}" r="${r*.8}" fill="none" stroke="${fill}" stroke-width="2.5"/>`;
  return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill}" ${sw}/>`}
-const icon=k=>`<svg class="sh" width="13" height="13" viewBox="0 0 14 14" aria-hidden="true">${shapeSvg(k,7,7,5,SV[k],'none')}</svg>`;
+const icon=k=>`<svg class="sh" style="color:${SV[k]}" width="13" height="13" viewBox="0 0 14 14" aria-hidden="true">${shapeSvg(k,7,7,5,'currentColor','none')}</svg>`;
 const statusWord={r:'Problem',a:'Watch',g:'Good',n:'Not enough readings'};
 
 // ---- reports --------------------------------------------------------------
@@ -511,7 +542,7 @@ function secSummary(S){const {lat,all}=S;
  else{p.push(`${lat.length} unit${lat.length>1?'s':''} tested (${all.length} test${all.length>1?'s':''}). Latest flow adds up to ${tot.toFixed(1)} gpm${well?` against a well supply of ${well.toFixed(1)} gpm, ${tot>well?(tot-well).toFixed(1)+' gpm over':(well-tot).toFixed(1)+' gpm to spare'}`:''}.`);
   p.push(`${c('r')} unit${c('r')===1?' has':'s have'} problems, ${c('a')} to watch, ${c('g')} good${c('n')?`, ${c('n')} without enough readings`:''}. Raising setpoints to the ${cfg.tSct||95} °F target SCT${lat.some(r=>r.o.fouled)?' and cleaning fouled barrels':''} could save about ${sav.toFixed(1)} gpm.`);
   p.push(`Compressors: ${ro} ruled out, ${su} suspect, ${lat.length-ro-su} not checked.`)}
- return {h:'Summary',kpis:[[String(lat.length),'Units tested'],[String(all.length),'Tests'],[tot.toFixed(1)+' gpm','Total flow, latest tests'],[sav.toFixed(1)+' gpm','Could save'],[`${c('r')} · ${c('a')} · ${c('g')}`,'Problem · watch · good'],[ro+' of '+lat.length,'Compressors ruled out']],p}}
+ return {key:'sum',h:'Summary',kpis:[[String(lat.length),'Units tested'],[String(all.length),'Tests'],[tot.toFixed(1)+' gpm','Total flow, latest tests'],[sav.toFixed(1)+' gpm','Could save'],[`${c('r')} · ${c('a')} · ${c('g')}`,'Problem · watch · good'],[ro+' of '+lat.length,'Compressors ruled out']],p}}
 
 function secAction(S){
  const items=S.lat.filter(r=>r.o.flags.some(f=>f[0]==='r'||f[0]==='a')||r.o.comp.k==='Suspect')
@@ -521,42 +552,110 @@ function secAction(S){
   if(o.comp.k==='Suspect')what.push('Compressor: '+o.comp.t);
   const facts=[o.gpm!=null?n2(o.gpm)+' gpm':null,o.dt!=null?'rise '+n1(o.dt)+' °F':null,o.app!=null?'approach '+n1(o.app)+' °F':null,o.sct!=null?'SCT '+n1(o.sct)+' °F':null,o.save?'could save '+n2(o.save)+' gpm':null].filter(Boolean).join(', ');
   return {k:o.worst,head:`${u.unit}: ${fl.map(f=>f[1]).join(', ')||'Compressor suspect'}`,sub:facts+' · tested '+dd(u.t),body:what}});
- return {h:'Action list',p:[items.length?'Worst first; within each level, the biggest possible water savings first.':'Nothing to fix in this period.'],ol}}
+ return {key:'act',h:'Action list',p:[items.length?'Worst first; within each level, the biggest possible water savings first.':'Nothing to fix in this period.'],ol}}
 
 function secFindings(S){const g=new Map();
  for(const r of S.lat)for(const f of r.o.flags)if(f[0]==='r'||f[0]==='a'){if(!g.has(f[1]))g.set(f[1],{k:f[0],rows:[]});g.get(f[1]).rows.push(r)}
  const groups=[...g.entries()].sort((a,b)=>SEV[a[1].k]-SEV[b[1].k]||b[1].rows.length-a[1].rows.length);
- return {h:'Findings by type',p:[groups.length?`${groups.length} kind${groups.length>1?'s':''} of finding across ${S.lat.length} unit${S.lat.length>1?'s':''}.`:'No findings in this period.'],
+ return {key:'find',h:'Findings by type',p:[groups.length?`${groups.length} kind${groups.length>1?'s':''} of finding across ${S.lat.length} unit${S.lat.length>1?'s':''}.`:'No findings in this period.'],
   sub:groups.map(([name,{k,rows}])=>({h:name+' ('+rows.length+')',k,p:[FIX[name]||''],t:{c:['Unit','Tested','gpm','Rise °F','Approach','SCT °F','Could save'],n:[2,3,4,5,6],
    r:rows.sort((a,b)=>(b.o.gpm||0)-(a.o.gpm||0)).map(({u,o})=>[u.unit,dd(u.t),n2(o.gpm),n1(o.dt),n1(o.app),n1(o.sct),o.save?n2(o.save):'—'])}}))}}
 
 function secComp(S){const rows=S.lat.slice().sort((a,b)=>({Suspect:0,'Ruled out':2}[a.o.comp.k]??1)-({Suspect:0,'Ruled out':2}[b.o.comp.k]??1)||(a.u.unit||'').localeCompare(b.u.unit||'',undefined,{numeric:true}));
- return {h:'Compressor check',p:['The condenser rejects the evaporator load plus the compressor\'s electrical input, so a compressor can only add as much heat to the water as the power it draws. "Ruled out" means amps at or under RLA, discharge line under 225 °F, and a heat balance that adds up.'],
+ return {key:'comp',h:'Compressor check',p:['The condenser rejects the evaporator load plus the compressor\'s electrical input, so a compressor can only add as much heat to the water as the power it draws. "Ruled out" means amps at or under RLA, discharge line under 225 °F, and a heat balance that adds up.'],
   t:{c:['Unit','Verdict','Amps','% RLA','Imbalance','Discharge °F','gpm from its heat','Share of water heat','Why'],n:[2,3,4,5,6,7],w:8,
    r:rows.map(({u,o})=>[u.unit,o.comp.k,o.amps==null?'—':n1(o.amps),o.pctRla==null?'—':o.pctRla.toFixed(0)+'%',o.imb==null?'—':o.imb.toFixed(1)+'%',u.dlt||'—',o.compGpm==null?'—':n2(o.compGpm)+' of '+n2(o.gpm),o.share==null?'—':o.share.toFixed(0)+'%',o.comp.k==='Not checked'?'Needs amps, volts, RLA and flow':o.comp.k==='Suspect'?o.comp.t.replace('Needs a closer look: ',''):'—'])}}}
 
 function secHist(S){const by=new Map();for(const t of S.all){const k=uidOf(t);by.set(k,(by.get(k)||[]).concat(t))}
  const units=[...by.values()].map(a=>a.sort((x,y)=>(x.t||0)-(y.t||0))).sort((a,b)=>(a[0].unit||'').localeCompare(b[0].unit||'',undefined,{numeric:true}));
- return {h:'Unit history',p:[units.some(a=>a.length>1)?'Each unit\'s tests oldest to newest, with the change in flow from first to latest.':'Only one test per unit in this period. Re-test a unit after a setpoint change or cleaning to see before and after here.'],
+ return {key:'hist',h:'Unit history',p:[units.some(a=>a.length>1)?'Each unit\'s tests oldest to newest, with the change in flow from first to latest.':'Only one test per unit in this period. Re-test a unit after a setpoint change or cleaning to see before and after here.'],
   sub:units.map(a=>{const f=calc(a[0]).gpm,l=calc(a[a.length-1]).gpm,ch=a.length>1&&f!=null&&l!=null?l-f:null;
    return {h:a[a.length-1].unit+(a.length>1?` (${a.length} tests)`:''),p:[ch==null?'':`Flow ${ch<0?'down':'up'} ${Math.abs(ch).toFixed(2)} gpm, from ${n2(f)} to ${n2(l)}${f?` (${Math.abs(ch/f*100).toFixed(0)}% ${ch<0?'less':'more'})`:''}.`].filter(Boolean),
     t:{c:['Tested','Air in °F','Head psig','gpm','Rise °F','Approach','Findings'],n:[1,2,3,4,5],w:6,r:a.map(t=>{const o=calc(t);return [dd(t.t),t.airT||'—',t.psig||'—',n2(o.gpm),n1(o.dt),n1(o.app),(o.flags.filter(x=>x[0]!=='g').map(x=>x[1]).join(', '))||'Looks good']})}}})}}
 
-function buildReport(){const S=repScope(),type=$('rType').value;
+// ---- report section charts with a per-section system picker ----------------
+const CAT=['--c1','--c2','--c3','--c4','--c5','--c6','--c7','--c8'];
+let secOff=local('cwc-secoff')||{},openSec=local('cwc-opensec')||{},sysOpen=null,lastS=null;
+const offSet=k=>new Set(secOff[k]||[]);
+const saveSecOff=()=>local('cwc-secoff',secOff);
+function sysList(S){return S.lat.map(r=>({k:uidOf(r.u),n:r.u.unit||'',w:r.o.worst})).sort((a,b)=>a.n.localeCompare(b.n,undefined,{numeric:true}))}
+function pickRows(key,S){const off=offSet(key);return S.lat.filter(r=>!off.has(uidOf(r.u)))}
+function sysLabel(key,S){const all=sysList(S),off=offSet(key),on=all.filter(x=>!off.has(x.k)).length;return on===all.length?`All ${all.length}`:`${on} of ${all.length}`}
+const CHART_TITLE={sum:'Flow by system',act:'Water that could be saved, by system',find:'Systems with each finding',comp:'Compressor amps as % of RLA',hist:'Flow over time'};
+
+function barRows(items,max,unit,ref){// items: {name,k,v,v2,label}
+ if(!items.length)return '<p class="none">No systems selected, or nothing to show for them.</p>';
+ return `<div class="rbars">${items.map(i=>`<div class="nm" title="${esc(i.name)}">${i.k?icon(i.k):''}${esc(i.name)}</div><div class="tr" style="--sc:${SV[i.k||'n']}">${ref?`<em style="left:${ref/max*100}%"></em>`:''}<i style="width:${Math.max(0,i.v)/max*100}%;background:var(--sc)"></i>${i.v2>0.005?`<i class="hz" style="width:calc(${i.v2/max*100}% - 2px)"></i>`:''}</div><div class="v">${esc(i.label)}</div>`).join('')}</div>`}
+
+function chartBody(key,S){const rows=pickRows(key,S);
+ if(!rows.length)return '<p class="none">No systems selected. Use the Systems button to pick some.</p>';
+ if(key==='sum'){const it=rows.filter(r=>r.o.gpm).sort((a,b)=>b.o.gpm-a.o.gpm).map(r=>{const need=r.o.save!=null?r.o.gpm-r.o.save:r.o.gpm;return {name:r.u.unit,k:r.o.worst,v:need,v2:r.o.gpm-need,label:n1(r.o.gpm)+' gpm'}});
+  return barRows(it,Math.max(1,...it.map(i=>i.v+i.v2)))+(it.length?'<p class="small mut">Solid: flow needed at the target SCT. Striped: what could be saved.</p>':'')}
+ if(key==='act'){const it=rows.filter(r=>r.o.save>0.005).sort((a,b)=>b.o.save-a.o.save).map(r=>({name:r.u.unit,k:r.o.worst,v:r.o.save,v2:0,label:n2(r.o.save)+' gpm'}));
+  return it.length?barRows(it,Math.max(...it.map(i=>i.v))):'<p class="none">None of the selected systems could save water at the target SCT.</p>'}
+ if(key==='find'){const g=new Map();for(const r of rows)for(const f of r.o.flags)if(f[0]==='r'||f[0]==='a'){const e=g.get(f[1])||{k:f[0],n:0};e.n++;g.set(f[1],e)}
+  const it=[...g.entries()].sort((a,b)=>SEV[a[1].k]-SEV[b[1].k]||b[1].n-a[1].n).map(([name,e])=>({name,k:e.k,v:e.n,v2:0,label:e.n+(e.n===1?' system':' systems')}));
+  return it.length?barRows(it,Math.max(1,rows.length)):'<p class="none">No findings for the selected systems.</p>'}
+ if(key==='comp'){const vk={'Ruled out':'g',Suspect:'r','Not checked':'n'};
+  const it=rows.filter(r=>r.o.pctRla!=null).sort((a,b)=>b.o.pctRla-a.o.pctRla).map(r=>({name:r.u.unit,k:vk[r.o.comp.k]||'n',v:r.o.pctRla,v2:0,label:r.o.pctRla.toFixed(0)+'%'}));
+  const nc=rows.filter(r=>r.o.pctRla==null).length;
+  return (it.length?barRows(it,Math.max(110,...it.map(i=>i.v)),'',100)+'<p class="small mut">Line marks 100% of RLA. Circle: ruled out. Square: suspect.</p>':'<p class="none">No amps and RLA recorded for the selected systems.</p>')+(nc?`<p class="small mut">${nc} selected system${nc>1?'s have':' has'} no amps or RLA yet.</p>`:'')}
+ if(key==='hist')return `<div class="hfig" data-hist="1"><svg role="img" aria-label="Flow over time for the selected systems"></svg></div><div class="hleg"></div>`;
+ return ''}
+
+function chartBlock(key,S){const all=sysList(S),off=offSet(key);
+ return `<div class="rchart" id="rc-${key}"><div class="rcbar"><b class="rct">${esc(CHART_TITLE[key])}</b><button type="button" class="sysbtn" data-sys="${key}" aria-expanded="${sysOpen===key}">Systems: <b>${sysLabel(key,S)}</b> ▾</button></div>
+ <div class="sysp" data-panel="${key}"${sysOpen===key?'':' hidden'}><input type="search" class="sysq" data-q="${key}" placeholder="Search systems" aria-label="Search systems"><div class="sysacts"><button type="button" class="ghost" data-sall="${key}">All</button><button type="button" class="ghost" data-snone="${key}">None</button><button type="button" class="ghost" data-sdone="${key}">Done</button></div>
+ <div class="syslist">${all.length?all.map(x=>`<label data-n="${esc(x.n.toLowerCase())}"><input type="checkbox" data-sk="${key}" data-u="${esc(x.k)}"${off.has(x.k)?'':' checked'}>${icon(x.w)}${esc(x.n)}</label>`).join(''):'<span class="none">No systems in this report.</span>'}</div></div>
+ <div class="rcbody" id="rcb-${key}">${chartBody(key,S)}</div></div>`}
+
+function drawHist(){if(!lastS)return;
+ for(const fig of document.querySelectorAll('#rOut [data-hist]')){const svg=fig.querySelector('svg'),leg=fig.nextElementSibling;
+  const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)continue;
+  const sel=pickRows('hist',lastS).map(r=>uidOf(r.u));
+  const series=sel.map(k=>lastS.all.filter(t=>uidOf(t)===k).sort((a,b)=>(a.t||0)-(b.t||0)).map(t=>({t:t.t||0,g:calc(t).gpm,u:t})).filter(p=>p.g!=null)).filter(s=>s.length)
+   .sort((a,b)=>(a[0].u.unit||'').localeCompare(b[0].u.unit||'',undefined,{numeric:true}));
+  const shown=series.slice(0,8);
+  if(!shown.length){svg.innerHTML='';leg.innerHTML='<p class="none">No flow readings for the selected systems.</p>';continue}
+  const narrow=W<520,L=narrow?34:44,R=narrow?12:(shown.length<=4?110:16),T=14,B=30,pw=W-L-R,ph=H-T-B;
+  let t0=Math.min(...shown.flat().map(p=>p.t)),t1=Math.max(...shown.flat().map(p=>p.t));if(t1-t0<864e5){t0-=864e5;t1+=864e5}
+  const gmax=Math.max(1,...shown.flat().map(p=>p.g))*1.12,x=t=>L+(t-t0)/(t1-t0)*pw,y=g=>T+ph-g/gmax*ph;
+  const c=n=>colorOf(n,fig);
+  const mut=c('--mut'),line=c('--line'),bg=c('--bg'),txt=c('--ink');
+  let g='';const step=gmax>20?5:gmax>8?2:1;
+  for(let v=0;v<=gmax;v+=step)g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="${line}"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="${mut}">${v}</text>`;
+  const ticks=narrow?3:5;for(let i=0;i<=ticks;i++){const tt=t0+(t1-t0)*i/ticks;g+=`<text x="${x(tt)}" y="${H-10}" text-anchor="${i===0?'start':i===ticks?'end':'middle'}" font-size="11" fill="${mut}">${new Date(tt).toLocaleDateString([],{month:'short',day:'numeric'})}</text>`}
+  g+=`<text x="${L}" y="${T-3}" font-size="11" fill="${mut}">gpm</text>`;
+  shown.forEach((s,i)=>{const col=c(CAT[i]);
+   g+=`<polyline fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round" points="${s.map(p=>x(p.t)+','+y(p.g)).join(' ')}"/>`;
+   g+=s.map(p=>`<circle cx="${x(p.t)}" cy="${y(p.g)}" r="4.5" fill="${col}" stroke="${bg}" stroke-width="2"><title>${esc(p.u.unit)}: ${p.g.toFixed(2)} gpm on ${esc(dd(p.t))}</title></circle>`).join('')});
+  if(!narrow&&shown.length<=4){const used=[];shown.forEach((s,i)=>{const p=s[s.length-1];let ly=y(p.g)+4;while(used.some(u=>Math.abs(u-ly)<14))ly+=14;used.push(ly);
+   g+=`<text x="${x(p.t)+8}" y="${ly}" font-size="12" font-weight="600" fill="${txt}">${esc((p.u.unit||'').slice(0,14))}</text>`})}
+  svg.innerHTML=g;
+  leg.innerHTML=shown.map((s,i)=>`<span><em style="background:var(${CAT[i]})"></em>${esc(s[0].u.unit)}</span>`).join('')+(series.length>8?`<span class="mut">Showing 8 of ${series.length}. Pick fewer systems to see the rest.</span>`:'')}}
+const histRO=new ResizeObserver(()=>drawHist());
+
+function refreshChart(key){if(!lastS)return;const b=$('rcb-'+key);if(b)b.innerHTML=chartBody(key,lastS);
+ const btn=document.querySelector(`[data-sys="${key}"] b`);if(btn)btn.textContent=sysLabel(key,lastS);if(key==='hist')drawHist()}
+
+function buildReport(){const S=repScope(),type=$('rType').value;lastS=S;
  const secs=type==='action'?[secSummary(S),secAction(S)]:type==='findings'?[secSummary(S),secFindings(S)]:type==='comp'?[secComp(S)]:type==='hist'?[secHist(S)]:[secSummary(S),secAction(S),secFindings(S),secComp(S),secHist(S)];
  const title=$('rType').selectedOptions[0].textContent.replace(/:.*/,'');
  return {title:'Condenser water check: '+title.toLowerCase(),meta:`${S.label} · made ${new Date().toLocaleString([],{year:'numeric',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})} · target SCT ${cfg.tSct||95} °F`,secs}}
 
 function tblHtml(t){return `<div class="scroll"><table><thead><tr>${t.c.map((c,i)=>`<th${(t.n||[]).includes(i)?' class="n"':''}>${esc(c)}</th>`).join('')}</tr></thead><tbody>${t.r.length?t.r.map(r=>`<tr>${r.map((v,i)=>`<td${(t.n||[]).includes(i)?' class="n"':i===t.w?' class="w"':''}>${esc(v)}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="${t.c.length}" class="none">None</td></tr>`}</tbody></table></div>`}
-function secHtml(s,lvl){const H=lvl?'h4':'h3';let h=`<${H}>${s.k?icon(s.k):''}${esc(s.h)}</${H}>`;
+function secHtml(s,lvl){const H=lvl?'h4':'h3';let h=lvl?`<${H}>${s.k?icon(s.k):''}${esc(s.h)}</${H}>`:'';
  if(s.kpis)h+=`<div class="kpis">${s.kpis.map(([b,t])=>`<div><b>${esc(b)}</b><span>${esc(t)}</span></div>`).join('')}</div>`;
  for(const p of s.p||[])if(p)h+=`<p>${esc(p)}</p>`;
+ if(!lvl&&s.key&&lastS&&lastS.lat.length)h+=chartBlock(s.key,lastS);
  if(s.ol)h+=s.ol.length?`<ol>${s.ol.map(i=>`<li><span class="tag">${icon(i.k)}${esc(i.head)}</span><div class="small mut">${esc(i.sub)}</div>${i.body.map(b=>`<div>${esc(b)}</div>`).join('')}</li>`).join('')}</ol>`:'';
  if(s.t)h+=tblHtml(s.t);
  for(const x of s.sub||[])h+=secHtml(x,1);
+ if(!lvl)return `<details class="rsec" data-k="${s.key}"${openSec[s.key]===false?'':' open'}><summary><h3>${esc(s.h)}</h3></summary><div class="rsb">${h}</div></details>`;
  return h}
 function renderReport(){if($('vRep').hidden)return;const R=buildReport();
- $('rOut').innerHTML=`<div class="rtitle">${esc(R.title)}</div><div class="small mut">${esc(R.meta)}</div>`+R.secs.map(s=>secHtml(s,0)).join('')}
+ $('rOut').innerHTML=`<div class="rtitle">${esc(R.title)}</div><div class="small mut">${esc(R.meta)}</div><div class="rx"><button type="button" class="lnk small" id="rOpenAll">Open all</button> · <button type="button" class="lnk small" id="rCloseAll">Close all</button></div>`+R.secs.map(s=>secHtml(s,0)).join('');
+ histRO.disconnect();document.querySelectorAll('#rOut [data-hist] svg').forEach(v=>histRO.observe(v));drawHist()}
 
 function tblText(t){const w=t.c.map((c,i)=>Math.min(i===t.w?60:28,Math.max(c.length,...t.r.map(r=>String(r[i]).length))));
  const line=r=>r.map((v,i)=>{v=String(v);if(v.length>w[i])v=v.slice(0,w[i]-1)+'…';return (t.n||[]).includes(i)?v.padStart(w[i]):v.padEnd(w[i])}).join('  ').trimEnd();
@@ -621,13 +720,15 @@ function renderOverview(){
   return h}).join(''):'<tr><td colspan="19" class="mut">No saved tests match.</td></tr>';
  drawMap()}
 
+// resolve a CSS colour variable to plain rgb for SVG attributes (light-dark() and var() aren't safe there on every phone)
+function colorOf(name,scope){const p=document.createElement('i');p.style.cssText='position:absolute;visibility:hidden;color:var('+name+')';(scope||document.body).appendChild(p);const v=getComputedStyle(p).color;p.remove();return v}
 const mapEl=$('map');
 function drawMap(){
  const W=mapEl.clientWidth,H=mapEl.clientHeight;if(!W||!H)return;
  const narrow=W<520,L=narrow?34:46,R=12,T=12,B=narrow?36:42,pw=W-L-R,ph=H-T-B;
  const XM=50,YM=40,RX=15,RY=12;
  const x=v=>L+Math.max(0,Math.min(XM,v))/XM*pw,y=v=>T+ph-Math.max(0,Math.min(YM,v))/YM*ph;
- const css=getComputedStyle(document.documentElement),c=n=>css.getPropertyValue(n).trim();
+ const cc={},c=n=>cc[n]||(cc[n]=colorOf(n,mapEl.parentNode));
  const zone=(x0,y0,x1,y1,fill,label,ax,ay,anc)=>`<rect x="${x(x0)}" y="${y(y1)}" width="${x(x1)-x(x0)}" height="${y(y0)-y(y1)}" fill="${fill}" opacity=".07"/><text x="${ax}" y="${ay}" text-anchor="${anc}" font-size="${narrow?12:13}" font-weight="600" fill="${fill}">${label}</text>`;
  let g='';
  g+=zone(RX,0,XM,RY,c('--grn'),'Good',x(XM)-6,y(0)-8,'end');
@@ -640,7 +741,7 @@ function drawMap(){
  g+=`<text transform="translate(12 ${T+ph/2}) rotate(-90)" text-anchor="middle" font-size="12" fill="${c('--mut')}">Approach, °F</text>`;
  const pts=chartRows.filter(p=>p.o.dt!=null&&p.o.app!=null);
  const gmax=Math.max(1,...pts.map(p=>p.o.gpm||0));
- const vz=getComputedStyle(mapEl.closest('.vz')),col={r:vz.getPropertyValue('--s-r').trim(),a:vz.getPropertyValue('--s-a').trim(),g:vz.getPropertyValue('--s-g').trim(),n:vz.getPropertyValue('--s-n').trim()};
+ const col={r:c('--s-r'),a:c('--s-a'),g:c('--s-g'),n:c('--s-n')};
  const marks=pts.map(p=>({p,cx:x(p.o.dt),cy:y(p.o.app),r:5+Math.sqrt((p.o.gpm||0)/gmax)*(narrow?9:13)}));
  const zw=narrow?100:115,boxes=marks.map(m=>({x0:m.cx-m.r,y0:m.cy-m.r,x1:m.cx+m.r,y1:m.cy+m.r})).concat([{x0:L,y0:T,x1:L+zw,y1:T+20},{x0:W-R-zw,y0:T,x1:W-R,y1:T+20},{x0:L,y0:T+ph-20,x1:L+zw,y1:T+ph},{x0:W-R-50,y0:T+ph-20,x1:W-R,y1:T+ph}]),hit=(b)=>boxes.some(o=>b.x0<o.x1&&b.x1>o.x0&&b.y0<o.y1&&b.y1>o.y0);
  let lab='';
@@ -793,6 +894,15 @@ document.querySelectorAll('[data-m]').forEach(b=>b.addEventListener('click',()=>
 $('passGo').addEventListener('click',async()=>{pass=$('passIn').value.trim();local('cwc-pass',pass);sbNote='';syncStatus();await pull();if(!sbNote)flush()});
 ['rType','rPer','rWho','rFrom','rTo'].forEach(k=>$(k).addEventListener('change',()=>{document.querySelectorAll('.rcus').forEach(l=>l.hidden=$('rPer').value!=='custom');renderReport()}));
 $('rFind').addEventListener('input',renderReport);
+$('rOut').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+ if(t.id==='rOpenAll'||t.id==='rCloseAll'){const op=t.id==='rOpenAll';document.querySelectorAll('#rOut .rsec').forEach(d=>{d.open=op;openSec[d.dataset.k]=op});local('cwc-opensec',openSec);drawHist();return}
+ const k=t.dataset.sys||t.dataset.sdone;if(k){sysOpen=t.dataset.sys&&sysOpen!==k?k:null;document.querySelectorAll('#rOut .sysp').forEach(p=>p.hidden=p.dataset.panel!==sysOpen);document.querySelectorAll('#rOut .sysbtn').forEach(b=>b.setAttribute('aria-expanded',b.dataset.sys===sysOpen));if(sysOpen){const q=document.querySelector(`[data-q="${sysOpen}"]`);if(q&&innerWidth>600)q.focus()}return}
+ const ka=t.dataset.sall||t.dataset.snone;if(ka&&lastS){const panel=document.querySelector(`[data-panel="${ka}"]`),vis=[...panel.querySelectorAll('label')].filter(l=>!l.hidden).map(l=>l.querySelector('input'));const off=offSet(ka);
+  vis.forEach(i=>{i.checked=!!t.dataset.sall;i.checked?off.delete(i.dataset.u):off.add(i.dataset.u)});secOff[ka]=[...off];saveSecOff();refreshChart(ka)}});
+$('rOut').addEventListener('change',e=>{const i=e.target;if(!i.dataset||!i.dataset.sk)return;const k=i.dataset.sk,off=offSet(k);i.checked?off.delete(i.dataset.u):off.add(i.dataset.u);secOff[k]=[...off];saveSecOff();refreshChart(k)});
+$('rOut').addEventListener('input',e=>{const q=e.target;if(!q.dataset||!q.dataset.q)return;const v=q.value.trim().toLowerCase();document.querySelectorAll(`[data-panel="${q.dataset.q}"] label`).forEach(l=>l.hidden=!!v&&!l.dataset.n.includes(v))});
+$('rOut').addEventListener('toggle',e=>{const d=e.target;if(!d.classList||!d.classList.contains('rsec'))return;openSec[d.dataset.k]=d.open;local('cwc-opensec',openSec);if(d.open&&d.dataset.k==='hist')drawHist()},true);
+addEventListener('beforeprint',()=>document.querySelectorAll('#rOut .rsec').forEach(d=>d.open=true));
 $('rCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(reportText());$('rMsg').textContent='Copied. Paste it into an email or a document.'}catch(e){$('rMsg').textContent='Copy was blocked here.'}});
 if(!STANDALONE)$('rPrint').hidden=true;
 $('rPrint').addEventListener('click',()=>{try{window.print()}catch(e){$('rMsg').textContent='Printing isn\'t available here.'}});
