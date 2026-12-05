@@ -38,6 +38,8 @@ h2{font-size:22px;margin:0 0 12px;line-height:1.2}
 @media(max-width:600px){.strip h1{width:100%}.tabs{margin-left:0}.sync{order:3;width:100%}}
 </style>
 <header class="strip"><div class="wrap"><h1>Condenser water check</h1><nav class="tabs" aria-label="Views"><a href="#log" id="tLog" aria-current="page">Log a unit</a><a href="#overview" id="tOv">Overview</a></nav><div class="sync" id="sync">Connecting to saved log…</div></div></header>
+<style>.passbox{display:flex;gap:8px;align-items:end;flex-wrap:wrap;padding:12px max(4vw,14px);background:var(--zone);border-bottom:1px solid var(--line)}.passbox[hidden]{display:none}.passbox label{margin:0;flex:1 1 200px;max-width:320px}</style>
+<div id="passBox" class="passbox" hidden><label>Passcode for the test database<input id="passIn" autocomplete="off" autocapitalize="off" spellcheck="false"></label><button class="pri" id="passGo" type="button">Connect</button></div>
 <div id="vLog">
 
 <style>
@@ -202,7 +204,7 @@ td button{min-height:36px;padding:4px 10px;font-size:13px}
 </style>
 <div id="vOv" hidden>
 <section class="band"><div class="wrap">
-<div class="ovh"><h2 style="margin:0">All systems</h2><div class="acts" style="margin:0"><button id="sbSend" type="button">Send to Supabase</button><button id="copy" type="button">Copy as CSV</button></div></div>
+<div class="ovh"><h2 style="margin:0">All systems</h2><div class="acts" style="margin:0"><button id="sbSend" type="button">Sync now</button><button id="copy" type="button">Copy as CSV</button></div></div>
 <p class="small mut" id="copyMsg" style="margin:-8px 0 10px"></p>
 <div class="sgrid" id="sum"></div>
 <div class="ctl">
@@ -479,47 +481,92 @@ function local(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(
 
 let editing=null;
 function setSaveLabel(){$('save').textContent=editing?'Update this test':'Save test';$('clr').textContent=editing?'Start new test':'Clear form'}
-// offline-first: every change lands on the phone first, then syncs
-let outbox=local('cwc-outbox')||{},dels=local('cwc-dels')||[],docsCache=local('cwc-cache')||[],flushing=false,lastSync=local('cwc-lastsync');
+// ---- storage -------------------------------------------------------------
+// Every change lands on this device first (outbox), then syncs.
+// Shared store: the Supabase table condenser_tests.
+//  - standalone page (phone/PC browser): Supabase REST with the publishable key + passcode
+//  - inside Claude: its own database, plus Supabase through the Supabase connector
+const SB_PROJ='ihctnwgpcnjbjsxcvgyg',SB_URL='https://ihctnwgpcnjbjsxcvgyg.supabase.co/rest/v1/condenser_tests',SB_KEY='sb_publishable_ZO8hj5a-GLz0RVA9Do9syQ_XALYglUa';
+const STANDALONE=!window.claude;
+let outbox=local('cwc-outbox')||{},dels=local('cwc-dels')||[],docsCache=local('cwc-cache')||[],sbRows=local('cwc-sbrows')||[],flushing=false,lastSync=local('cwc-lastsync');
+let mcp=null,sbPend=local('cwc-sb')||{},sbBusy=false,sbNote='',pass=local('cwc-pass')||'';
 const saveOut=()=>{local('cwc-outbox',outbox);local('cwc-dels',dels)};
-function merge(){const del=new Set(dels),m=new Map();for(const d of docsCache)if(!del.has(d.id))m.set(d.id,d);for(const id in outbox)if(!del.has(id))m.set(id,outbox[id]);tests=[...m.values()]}
-const pendingN=()=>Object.keys(outbox).length+dels.length;
-function syncStatus(){const n=pendingN(),off=navigator.onLine===false;
- $('sync').textContent=n?n+' change'+(n>1?'s':'')+' saved on this phone, waiting to sync'+(off?' (offline)':''):!db?'Saving on this phone only':off?'Offline · all earlier tests synced':'All tests synced'+(lastSync?' · '+fdt(lastSync):'');
- const m=Object.keys(sbPend).length;if(mcp&&(m||sbNote))$('sync').textContent+=' · '+(sbNote||m+' waiting for Supabase');
- $('sync').classList.toggle('warn',!!n||!!sbNote)}
+const saveSb=()=>local('cwc-sb',sbPend);
+function merge(){const gone=new Set(dels),m=new Map();
+ for(const r of sbRows){if(r.deleted)gone.add(r.id);else if(r.raw&&typeof r.raw==='object')m.set(r.id,{...r.raw,id:r.id})}
+ for(const d of docsCache)m.set(d.id,d);
+ for(const id in outbox)m.set(id,outbox[id]);
+ for(const id of gone)if(!outbox[id])m.delete(id);
+ tests=[...m.values()]}
+const pendingN=()=>Object.keys(outbox).length+dels.length+(STANDALONE?0:Object.keys(sbPend).length);
+function syncStatus(){const n=pendingN(),off=navigator.onLine===false,el=$('sync');let t;
+ if(STANDALONE&&!pass)t='Enter the passcode to load and sync tests';
+ else if(n)t=n+' change'+(n>1?'s':'')+' saved on this device, waiting to sync'+(off?' (offline)':'');
+ else if(off)t='Offline · showing tests from last sync';
+ else t='All tests synced'+(lastSync?' · '+fdt(lastSync):'');
+ if(sbNote.startsWith('Passcode'))t='Passcode not accepted. Check it and try again.';else if(sbNote)t+=' · '+sbNote;
+ el.textContent=t;el.classList.toggle('warn',!!n||!!sbNote||(STANDALONE&&!pass));
+ $('passBox').hidden=!(STANDALONE&&(!pass||sbNote.startsWith('Passcode')))}
 const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r({code:'timeout'}),ms))]);
-async function flush(){if(flushing||!db||!canWrite||!pendingN())return syncStatus();flushing=true;
+
+// one row of the Supabase table
+const rn=v=>{const x=typeof v==='number'?v:num(v);return x==null||!Number.isFinite(x)?null:Math.round(x*1000)/1000};
+function sbRow(u){const o=calc(u),raw={...u};delete raw._local;
+ return {id:u.id,unit:u.unit,tested_at:u.t?new Date(u.t).toISOString():null,refrigerant:u.ref||null,air_in_f:rn(u.airT),air_rh:rn(u.airRH),head_psig:rn(u.psig),sct_f:rn(o.sct),water_in_f:rn(u.ewt),water_out_f:rn(u.lwt),rise_f:rn(o.dt),gpm:rn(o.gpm),approach_f:rn(o.app),heat_btuh:rn(o.thr),could_save_gpm:rn(o.save),subcool_f:rn(o.sc),suction_psig:rn(u.sucP),superheat_f:rn(o.sh),comp_ratio:rn(o.cr),water_dp_psi:rn(o.wdp),full_open_gpm:rn(o.fullGpm),headroom_x:rn(o.hr),avg_amps:rn(o.amps),imbalance_pct:rn(o.imb),pct_rla:rn(o.pctRla),compressor:o.comp.k,findings:o.flags.map(f=>f[1]).join('; '),notes:u.notes||null,raw,deleted:false,updated_at:new Date().toISOString()}}
+
+// standalone: Supabase REST
+const sbHdr=()=>({apikey:SB_KEY,'x-app-key':pass,'Content-Type':'application/json'});
+async function sbHttp(url,opt){const r=await withTimeout(fetch(url,{...opt,headers:{...sbHdr(),...(opt&&opt.headers||{})}}),15000);
+ if(r.status===401||r.status===403)throw {code:'pass'};if(!r.ok)throw {code:'http'};return r}
+const restKeyOk=async()=>(await (await sbHttp(SB_URL.replace('/condenser_tests','/rpc/condenser_app_key_ok'),{method:'POST',body:'{}'})).json())===true;
+const restPull=async()=>(await sbHttp(SB_URL+'?select=id,raw,deleted&order=tested_at.asc',{})).json();
+const restUp=u=>sbHttp(SB_URL+'?on_conflict=id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(sbRow(u))});
+const restDel=id=>sbHttp(SB_URL+'?id=eq.'+encodeURIComponent(id),{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({deleted:true,updated_at:new Date().toISOString()})});
+
+// inside Claude: Supabase through the connector
+const sqlLit=v=>{if(v==null||v==='')return 'null';if(typeof v==='number')return Number.isFinite(v)?String(v):'null';if(typeof v==='boolean')return v?'true':'false';const s=typeof v==='object'?JSON.stringify(v):String(v);let tag;do{tag='q'+Math.random().toString(36).slice(2,8)}while(s.includes(tag));return '$'+tag+'$'+s+'$'+tag+'$'};
+function upsertSql(u){const row=sbRow(u),c=Object.keys(row).filter(k=>k!=='updated_at');
+ return `insert into public.condenser_tests (${c.join(',')},updated_at) values (${c.map(k=>k==='raw'?sqlLit(row[k])+'::jsonb':sqlLit(row[k])).join(',')},now()) on conflict (id) do update set ${c.filter(k=>k!=='id').map(k=>k+'=excluded.'+k).join(',')},updated_at=now();`}
+async function mcpSql(q){const r=await mcp.callTool('Supabase','execute_sql',{project_id:SB_PROJ,query:q},{cache:false});return r}
+function parseRows(r){let t=r&&r.payload;if(t&&typeof t==='object'&&!Array.isArray(t))t=t.result??JSON.stringify(t);if(Array.isArray(t))return t;t=String(t??'');
+ const a=t.indexOf('['),b=t.lastIndexOf(']');if(a<0||b<a)return [];try{return JSON.parse(t.slice(a,b+1))}catch(e){return []}}
+const sbErr=e=>{const c=e&&e.code;return c==='pass'?'Passcode not accepted':c==='needs_reauth'?'Supabase needs reconnecting in Settings → Connectors':c==='server_not_connected'?'Supabase connector not connected':c==='not_in_manifest'||c==='approval_required'?'Supabase not allowed yet: tap Send to Supabase':'Supabase not reachable right now'};
+
+async function pull(){
+ try{if(STANDALONE){if(!pass)return;if(local('cwc-passok')!==pass){if(!(await restKeyOk()))throw {code:'pass'};local('cwc-passok',pass)}sbRows=await restPull()}
+  else{if(!mcp)return;sbRows=parseRows(await mcpSql('select id, raw, deleted from public.condenser_tests order by tested_at;'))}
+  local('cwc-sbrows',sbRows);lastSync=Date.now();local('cwc-lastsync',lastSync);if(!sbBusy)sbNote='';merge();renderAll()}
+ catch(e){sbNote=sbErr(e)}finally{syncStatus()}}
+
+async function flush(){
+ if(STANDALONE){if(flushing||!pass||!pendingN())return syncStatus();flushing=true;
+  try{for(const id of Object.keys(outbox)){const rec=outbox[id];await restUp(rec);if(outbox[id]===rec)delete outbox[id];
+     sbRows=sbRows.filter(r=>r.id!==id).concat({id,raw:rec,deleted:false});saveOut()}
+   for(const id of [...dels]){await restDel(id);dels=dels.filter(x=>x!==id);sbRows=sbRows.map(r=>r.id===id?{...r,deleted:true}:r);saveOut()}
+   local('cwc-sbrows',sbRows);lastSync=Date.now();local('cwc-lastsync',lastSync);sbNote=''}
+  catch(e){sbNote=sbErr(e)}finally{flushing=false;merge();syncStatus()}return}
+ if(flushing||!db||!canWrite||!(Object.keys(outbox).length+dels.length))return syncStatus();flushing=true;
  try{for(const id of Object.keys(outbox)){const rec=outbox[id];await withTimeout(db.collection('tests').doc(id).set(rec),10000);
    if(outbox[id]===rec){delete outbox[id];docsCache=docsCache.filter(d=>d.id!==id).concat(rec)}saveOut()}
   for(const id of [...dels]){await withTimeout(db.collection('tests').doc(id).delete(),10000);dels=dels.filter(x=>x!==id);saveOut()}
   lastSync=Date.now();local('cwc-lastsync',lastSync);local('cwc-cache',docsCache)}
  catch(e){}finally{flushing=false;syncStatus()}}
-addEventListener('online',()=>{flush();flushSb()});addEventListener('offline',syncStatus);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)flush()});
-setInterval(()=>{if(pendingN())flush();if(Object.keys(sbPend).length&&!sbNote.includes('allowed'))flushSb()},30000);
 
-// Supabase mirror: every saved test is upserted into public.condenser_tests through the viewer's Supabase connector
-const SB_PROJ='ihctnwgpcnjbjsxcvgyg';
-let mcp=null,sbPend=local('cwc-sb')||{},sbBusy=false,sbNote='';
-const saveSb=()=>local('cwc-sb',sbPend);
-const sqlLit=v=>{if(v==null||v==='')return 'null';if(typeof v==='number')return Number.isFinite(v)?String(v):'null';const s=String(v);let tag;do{tag='q'+Math.random().toString(36).slice(2,8)}while(s.includes(tag));return '$'+tag+'$'+s+'$'+tag+'$'};
-const rn=v=>{const x=typeof v==='number'?v:num(v);return x==null||!Number.isFinite(x)?null:Math.round(x*1000)/1000};
-function upsertSql(u){const o=calc(u);
- const row={id:u.id,unit:u.unit,tested_at:u.t?new Date(u.t).toISOString():null,refrigerant:u.ref,air_in_f:rn(u.airT),air_rh:rn(u.airRH),head_psig:rn(u.psig),sct_f:rn(o.sct),water_in_f:rn(u.ewt),water_out_f:rn(u.lwt),rise_f:rn(o.dt),gpm:rn(o.gpm),approach_f:rn(o.app),heat_btuh:rn(o.thr),could_save_gpm:rn(o.save),subcool_f:rn(o.sc),suction_psig:rn(u.sucP),superheat_f:rn(o.sh),comp_ratio:rn(o.cr),water_dp_psi:rn(o.wdp),full_open_gpm:rn(o.fullGpm),headroom_x:rn(o.hr),avg_amps:rn(o.amps),imbalance_pct:rn(o.imb),pct_rla:rn(o.pctRla),compressor:o.comp.k,findings:o.flags.map(f=>f[1]).join('; '),notes:u.notes||null};
- const c=Object.keys(row);
- return `insert into public.condenser_tests (${c.join(',')},raw,deleted,updated_at) values (${c.map(k=>sqlLit(row[k])).join(',')},${sqlLit(JSON.stringify(u))}::jsonb,false,now()) on conflict (id) do update set ${c.filter(k=>k!=='id').map(k=>k+'=excluded.'+k).join(',')},raw=excluded.raw,deleted=false,updated_at=now();`}
-const sbQueue=(id,what)=>{sbPend[id]=what;saveSb()};
-async function flushSb(){if(sbBusy||!mcp)return syncStatus();const ids=Object.keys(sbPend);if(!ids.length){sbNote='';return syncStatus()}
+const sbQueue=(id,what)=>{if(!STANDALONE){sbPend[id]=what;saveSb()}};
+async function flushSb(){if(STANDALONE||sbBusy||!mcp)return syncStatus();const ids=Object.keys(sbPend);if(!ids.length)return syncStatus();
  sbBusy=true;
  try{for(const id of ids){const what=sbPend[id];let q;
    if(what==='del')q=`update public.condenser_tests set deleted=true,updated_at=now() where id=${sqlLit(id)};`;
    else{const u=tests.find(x=>x.id===id);if(!u){delete sbPend[id];saveSb();continue}q=upsertSql(u)}
-   await mcp.callTool('Supabase','execute_sql',{project_id:SB_PROJ,query:q},{cache:false});
-   if(sbPend[id]===what)delete sbPend[id];saveSb()}
+   await mcpSql(q);if(sbPend[id]===what)delete sbPend[id];saveSb()}
   sbNote=''}
- catch(e){const c=e&&e.code;sbNote=c==='needs_reauth'?'Supabase needs reconnecting in Settings → Connectors':c==='server_not_connected'?'Supabase connector not connected':c==='not_in_manifest'||c==='approval_required'?'Supabase not allowed yet: tap Send to Supabase':c==='tool_error'?'Supabase refused a row':'Supabase not reachable'}
- finally{sbBusy=false;syncStatus()}}
+ catch(e){sbNote=sbErr(e)}finally{sbBusy=false;syncStatus()}}
+
+addEventListener('online',()=>{flush();flushSb();pull()});addEventListener('offline',syncStatus);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){flush();flushSb();pull()}});
+setInterval(()=>{if(pendingN()){flush();if(!sbNote.includes('allowed'))flushSb()}},30000);
+setInterval(()=>{if(!document.hidden)pull()},60000);
+
 async function save(){
  const d=readForm();if(!d.unit.trim()){$('saveMsg').textContent='Give the unit an ID first.';$('unit').focus();return}
  const uid=slug(d.unit),now=Date.now(),old=editing&&tests.find(x=>x.id===editing);
@@ -557,6 +604,7 @@ let draftT=null;
 $('f').addEventListener('input',()=>{renderOut();clearTimeout(draftT);draftT=setTimeout(()=>local('cwc-draft',readForm()),500)});
 document.querySelectorAll('[data-m]').forEach(b=>b.addEventListener('click',()=>{setMethod(b.dataset.m);renderOut()}));
 ['well','tSct','tApp'].forEach(k=>$(k).addEventListener('input',cfgChanged));
+$('passGo').addEventListener('click',async()=>{pass=$('passIn').value.trim();local('cwc-pass',pass);sbNote='';syncStatus();await pull();if(!sbNote)flush()});
 $('save').addEventListener('click',save);$('clr').addEventListener('click',clearForm);
 document.querySelectorAll('[data-show]').forEach(b=>b.addEventListener('click',()=>{showAll=b.dataset.show==='all';document.querySelectorAll('[data-show]').forEach(x=>x.classList.toggle('on',x===b));renderOverview()}));
 ['oSort','oFilt'].forEach(k=>$(k).addEventListener('change',renderOverview));$('oFind').addEventListener('input',renderOverview);
@@ -564,9 +612,9 @@ $('ovb').addEventListener('click',async e=>{const b=e.target.closest('button');i
  if(b.dataset.h){const k=b.dataset.h;openH.has(k)?openH.delete(k):openH.add(k);renderOverview();return}
  if(b.dataset.ed){const u=tests.find(x=>x.id===b.dataset.ed);if(u)fill(u);return}
  if(b.dataset.del){if(b.dataset.armed!=='1'){b.dataset.armed='1';b.textContent='Tap again';setTimeout(()=>{b.dataset.armed='';b.textContent='Delete'},3000);return}
-  const id=b.dataset.del,synced=docsCache.some(x=>x.id===id);delete outbox[id];if(synced&&!dels.includes(id))dels.push(id);saveOut();sbQueue(id,'del');merge();
+  const id=b.dataset.del,synced=docsCache.some(x=>x.id===id)||sbRows.some(x=>x.id===id);delete outbox[id];if(synced&&!dels.includes(id))dels.push(id);saveOut();sbQueue(id,'del');merge();
   if(editing===id){editing=null;setSaveLabel()}renderAll();flush();flushSb()}});
-$('sbSend').addEventListener('click',async()=>{if(!mcp){$('copyMsg').textContent='Supabase isn\'t available in this view.';return}for(const t of tests)if(!sbPend[t.id])sbPend[t.id]='up';saveSb();$('copyMsg').textContent='Sending '+Object.keys(sbPend).length+' to Supabase…';await flushSb();$('copyMsg').textContent=sbNote||'All tests are in Supabase (condenser_tests).'});
+$('sbSend').addEventListener('click',async()=>{if(STANDALONE){$('copyMsg').textContent='Syncing…';await flush();await pull();$('copyMsg').textContent=sbNote||'Synced with the database.';return}if(!mcp){$('copyMsg').textContent='Supabase isn\'t available in this view.';return}for(const t of tests)if(!sbPend[t.id])sbPend[t.id]='up';saveSb();$('copyMsg').textContent='Sending '+Object.keys(sbPend).length+' to Supabase…';await flushSb();$('copyMsg').textContent=sbNote||'All tests are in Supabase (condenser_tests).'});
 $('copy').addEventListener('click',async()=>{
  const h=['unit','tested','refrigerant','air_in_F','air_rh','psig','sct_F','water_in_F','water_out_F','dT_F','gpm','approach_F','heat_btuh','save_gpm','evap_psig','evap_F','coil_td_F','suction_psig','superheat_F','comp_ratio','water_dP_psi','full_open_gpm','headroom_x','avg_amps','imbalance_pct','subcooling_F','amps_pct_rla','compressor','findings','notes'];
  const q=v=>{v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
@@ -579,12 +627,12 @@ for(const u of (local('cwc-tests')||[]).concat((local('cwc-units')||[]).map(u=>(
 local('cwc-tests',null);local('cwc-units',null);saveOut();merge();
 setSaveLabel();renderAll();route();syncStatus();
 
-(async()=>{try{mcp=window.claude?await window.claude.use('mcp'):null}catch(e){mcp=null}
- if(mcp){if(!local('cwc-sb-init')){for(const t of tests)if(!sbPend[t.id])sbPend[t.id]='up';saveSb();local('cwc-sb-init',1)}syncStatus()}})();
-(async()=>{
- const sync=$('sync');
+(async()=>{if(STANDALONE){await pull();flush();return}
+ try{mcp=await window.claude.use('mcp')}catch(e){mcp=null}
+ if(mcp){if(!local('cwc-sb-init')){for(const t of tests)if(!sbPend[t.id])sbPend[t.id]='up';saveSb();local('cwc-sb-init',1)}await pull();flushSb()}})();
+(async()=>{if(STANDALONE)return;
  try{
-  db=window.claude?await window.claude.use('db'):null;
+  db=await window.claude.use('db');
   if(!db){syncStatus();return}
   try{const user=await window.claude.use('user');if(user&&user.can){const w=await user.can('data.write');if(w===false)canWrite=false}}catch(e){}
   syncStatus();
