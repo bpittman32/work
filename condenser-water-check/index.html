@@ -67,7 +67,7 @@ h2{font-size:22px;margin:0 0 12px;line-height:1.2}
 @media(max-width:860px){.two{grid-template-columns:1fr}}
 fieldset{border:1px solid var(--line);border-radius:8px;margin:0 0 14px;padding:12px 14px 4px}
 legend{font:600 14px "Space Grotesk",sans-serif;padding:0 6px;color:var(--ink)}
-.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px;align-items:end}
 .row3{grid-template-columns:repeat(3,minmax(0,1fr))}
 label{display:block;font-size:13px;color:var(--mut);margin-bottom:10px}
 input,select,textarea{display:block;width:100%;font:16px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:9px 10px;min-height:44px;margin-top:3px}
@@ -100,11 +100,11 @@ button.on,button.pri{background:var(--co);border-color:var(--co);color:#fff}
   <label>Refrigerant<select id="ref"><option>R-404A</option><option>R-407C</option></select></label></div>
  </fieldset>
  <fieldset><legend>Refrigerant side</legend>
-  <div class="row"><label>Discharge (head) pressure, psig<input id="psig" type="number" inputmode="decimal" step="any"></label>
+  <div class="row"><label>Head pressure, psig<input id="psig" type="number" inputmode="decimal" step="any"></label>
   <label>Liquid line temp, °F<button type="button" class="i" data-tip="sc" aria-label="What is this?">i</button><input id="llt" type="number" inputmode="decimal" step="any"></label>
-  <label>Suction pressure at compressor, psig<input id="sucP" type="number" inputmode="decimal" step="any"></label>
-  <label>Suction line temp at compressor, °F<input id="sucT" type="number" inputmode="decimal" step="any"></label></div>
-  <label>Discharge line temp, °F (optional)<input id="dlt" type="number" inputmode="decimal" step="any"></label>
+  <label>Suction pressure, psig<input id="sucP" type="number" inputmode="decimal" step="any"></label>
+  <label>Suction line temp, °F<input id="sucT" type="number" inputmode="decimal" step="any"></label></div>
+  <label>Discharge line temp, °F<input id="dlt" type="number" inputmode="decimal" step="any"></label>
  </fieldset>
  <fieldset><legend>Evaporator side</legend>
   <div class="row row3"><label>Evap pressure, psig<button type="button" class="i" data-tip="est" aria-label="What is this?">i</button><input id="evP" type="number" inputmode="decimal" step="any"></label>
@@ -114,16 +114,16 @@ button.on,button.pri{background:var(--co);border-color:var(--co);color:#fff}
  <fieldset><legend>Water side</legend>
   <div class="row"><label>Water in, °F<input id="ewt" type="number" inputmode="decimal" step="any"></label>
   <label>Water out, °F<input id="lwt" type="number" inputmode="decimal" step="any"></label>
-  <label>Supply water pressure, psig<input id="wSup" type="number" inputmode="decimal" step="any"></label>
-  <label>Return water pressure, psig<input id="wRet" type="number" inputmode="decimal" step="any"></label></div>
+  <label>Water supply, psig<input id="wSup" type="number" inputmode="decimal" step="any"></label>
+  <label>Water return, psig<input id="wRet" type="number" inputmode="decimal" step="any"></label></div>
   <div class="seg" role="group" aria-label="Flow method">
-   <button type="button" data-m="meter" class="on">Flow meter</button><button type="button" data-m="bucket">Bucket / timed</button><button type="button" data-m="est">Estimate</button>
+   <button type="button" data-m="meter" class="on">Meter</button><button type="button" data-m="bucket">Bucket</button><button type="button" data-m="est">Estimate</button>
   </div>
   <div data-p="bucket" class="row hide"><label>Gallons caught<input id="gal" type="number" inputmode="decimal" step="any" value="5"></label>
    <label>Seconds to fill<input id="sec" type="number" inputmode="decimal" step="any"></label></div>
   <div data-p="meter"><label>Flow, gpm<input id="gpmIn" type="number" inputmode="decimal" step="any"></label></div>
   <details style="margin:0 0 10px"><summary class="small" style="cursor:pointer;min-height:32px">Valve headroom test (optional)</summary>
-  <label>Flow with valve held full open, gpm<button type="button" class="i" data-tip="full" aria-label="What is this?">i</button><input id="fGpm" type="number" inputmode="decimal" step="any"></label>
+  <label>Flow, valve held open, gpm<button type="button" class="i" data-tip="full" aria-label="What is this?">i</button><input id="fGpm" type="number" inputmode="decimal" step="any"></label>
   <div class="row hide"><label>Gallons, valve full open<input id="fGal" type="number" inputmode="decimal" step="any"></label><label>Seconds, valve full open<input id="fSec" type="number" inputmode="decimal" step="any"></label></div></details>
   <div data-p="est" class="hide">
    <label>Evaporator load, BTU/h, if known<button type="button" class="i" data-tip="estm" aria-label="What is this?">i</button><input id="evap" type="number" inputmode="decimal" step="any"></label></div>
