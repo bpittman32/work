@@ -192,7 +192,18 @@ td button{min-height:36px;padding:4px 10px;font-size:13px}
 .fb{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 4.5em;gap:6px 10px;align-items:center;font-size:14px}
 .fb .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fb .tr{height:14px;background:var(--zone);border-radius:3px;display:flex;overflow:hidden}
-.fb .tr i{display:block;height:100%}.fb .tr i+i{opacity:.35}
+.fb .tr i{display:block;height:100%}.fb .tr i+i{margin-left:2px;background:repeating-linear-gradient(135deg,var(--sc) 0 3px,transparent 3px 6px)!important;box-shadow:inset 0 0 0 1px var(--sc)}
+.vz{--s-r:#dc3c3d;--s-a:#fbb315;--s-g:#0aac23;--s-n:#8a90a0}
+.sh{display:inline-block;vertical-align:-2px;margin-right:6px;flex:none}
+.upk{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:0 0 18px}
+.upk .hd{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;font-size:14px}
+.upk .hd .ks{display:flex;gap:12px;flex-wrap:wrap;color:var(--mut);font-size:13px}
+.upk .hd .ks span{display:inline-flex;align-items:center}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips label{display:inline-flex;align-items:center;gap:6px;margin:0;padding:6px 10px;min-height:40px;border:1px solid var(--line);border-radius:20px;font-size:14px;color:var(--ink);cursor:pointer;user-select:none}
+.chips input{width:18px;height:18px;min-height:0;margin:0;padding:0;accent-color:var(--co)}
+.chips label:has(input:not(:checked)){opacity:.55}
+.upk .ghost{min-height:32px}
 .fb .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
 .blk{margin:22px 0}.blk h2{font-size:19px}
 .ovt{font-size:14px;min-width:1100px}
@@ -200,7 +211,7 @@ td button{min-height:36px;padding:4px 10px;font-size:13px}
 .ovt td.fd{white-space:normal;min-width:220px}
 .ovt tr.hist td{background:var(--zone);font-size:13px}
 .lnk{background:none;border:0;padding:0;min-height:0;font:inherit;font-weight:600;color:var(--co2);cursor:pointer;text-align:left}
-@media(max-width:600px){.sgrid div:last-child:nth-child(odd){grid-column:1/-1}.sgrid{grid-template-columns:1fr 1fr}.sgrid b{font-size:20px}.fb{grid-template-columns:minmax(0,8.5em) minmax(0,1fr) 3em;font-size:13px}}
+@media(max-width:600px){.sgrid div:last-child:nth-child(odd){grid-column:1/-1}.sgrid{grid-template-columns:1fr 1fr}.sgrid b{font-size:20px}.fb{grid-template-columns:minmax(0,10.5em) minmax(0,1fr) 2.6em;font-size:13px}}
 </style>
 <div id="vOv" hidden>
 <section class="band"><div class="wrap">
@@ -213,8 +224,9 @@ td button{min-height:36px;padding:4px 10px;font-size:13px}
  <label>Show<select id="oFilt"><option value="">All units</option><option value="r">Problems (red)</option><option value="a">Watch (amber)</option><option value="ok">Good</option><option value="cs">Compressor suspect</option></select></label>
  <label>Find unit<input id="oFind" type="search" placeholder="Name"></label>
 </div>
-<div class="blk"><h2>Flow by unit<button type="button" class="i" data-tip="fbar" aria-label="What is this?">i</button></h2><div class="fb" id="fbars"></div></div>
-<div class="blk"><h2>Where each unit lands<button type="button" class="i" data-tip="map" aria-label="What is this?">i</button></h2><div class="fig"><svg id="map" role="img" aria-label="Units plotted by water rise and approach"></svg></div></div>
+<div class="upk vz"><div class="hd"><b>Units on the charts</b><span class="ks"><span><svg class="sh" width="13" height="13" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="var(--s-g)"/></svg>Good</span><span><svg class="sh" width="13" height="13" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1.5L12.25 10.75L1.75 10.75Z" fill="var(--s-a)" stroke-linejoin="round"/></svg>Watch</span><span><svg class="sh" width="13" height="13" viewBox="0 0 14 14" aria-hidden="true"><rect x="2.6" y="2.6" width="8.8" height="8.8" rx="2" fill="var(--s-r)"/></svg>Problem</span></span><span><button type="button" class="ghost" id="upAll">All</button><button type="button" class="ghost" id="upNone">None</button></span></div><div class="chips" id="upk"></div></div>
+<div class="blk vz"><h2>Flow by unit<button type="button" class="i" data-tip="fbar" aria-label="What is this?">i</button></h2><div class="fb" id="fbars"></div></div>
+<div class="blk vz"><h2>Where each unit lands<button type="button" class="i" data-tip="map" aria-label="What is this?">i</button></h2><div class="fig"><svg id="map" role="img" aria-label="Units plotted by water rise and approach"></svg></div></div>
 <div class="blk"><h2>Comparison<button type="button" class="i" data-tip="cmp" aria-label="What is this?">i</button></h2>
 <div class="scroll"><table class="ovt"><thead><tr><th>Unit</th><th>Tested</th><th class="n">Air in °F</th><th class="n">gpm</th><th class="n">Rise °F</th><th class="n">Approach</th><th class="n">SCT °F</th><th class="n">Subcool</th><th class="n">Superheat</th><th class="n">Comp. ratio</th><th class="n">Water ΔP</th><th class="n">Headroom</th><th class="n">% RLA</th><th class="n">Imbal.</th><th class="n">Save gpm</th><th>Compressor</th><th>Findings</th><th></th></tr></thead><tbody id="ovb"></tbody></table></div>
 </div>
@@ -404,7 +416,16 @@ const fdt=t=>t?new Date(t).toLocaleString([],{month:'short',day:'numeric',hour:'
 const uidOf=t=>t.uid||slug(t.unit||'');
 function latest(){const m=new Map();for(const t of tests){const k=uidOf(t),p=m.get(k);if(!p||(t.t||0)>(p.t||0))m.set(k,t)}return [...m.values()]}
 const findTxt=o=>(o.flags.filter(f=>f[0]!=='g').map(f=>f[1]).join(' · '))||(o.flags[0]?o.flags[0][1]:'');
-let showAll=false,ovRows=[],openH=new Set();
+let chartRows=[],showAll=false,ovRows=[],openH=new Set(),hidden=new Set(local('cwc-hidden')||[]);
+const SV={r:'var(--s-r)',a:'var(--s-a)',g:'var(--s-g)',n:'var(--s-n)'};
+// status shape: good = circle, watch = triangle, problem = square, unknown = ring
+function shapeSvg(k,cx,cy,r,fill,stroke){const sw=`stroke="${stroke}" stroke-width="2"`;
+ if(k==='r')return `<rect x="${cx-r*.88}" y="${cy-r*.88}" width="${r*1.76}" height="${r*1.76}" rx="2" fill="${fill}" ${sw}/>`;
+ if(k==='a')return `<path d="M${cx} ${cy-r*1.1}L${cx+r*1.05} ${cy+r*.75}L${cx-r*1.05} ${cy+r*.75}Z" fill="${fill}" ${sw} stroke-linejoin="round"/>`;
+ if(k==='n')return `<circle cx="${cx}" cy="${cy}" r="${r*.8}" fill="none" stroke="${fill}" stroke-width="2.5"/>`;
+ return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill}" ${sw}/>`}
+const icon=k=>`<svg class="sh" width="13" height="13" viewBox="0 0 14 14" aria-hidden="true">${shapeSvg(k,7,7,5,SV[k],'none')}</svg>`;
+const statusWord={r:'Problem',a:'Watch',g:'Good',n:'Not enough readings'};
 
 function renderAll(){
  const rows=latest().map(u=>({u,o:calc(u)})).sort((a,b)=>(b.o.gpm||0)-(a.o.gpm||0));
@@ -431,11 +452,15 @@ function renderOverview(){
  const k=$('oSort').value,v=r=>k==='gpm'?-(r.o.gpm??-1):k==='save'?-(r.o.save??-1):k==='dt'?(r.o.dt??1e9):k==='app'?-(r.o.app??-1):k==='t'?-(r.u.t||0):0;
  rows.sort((a,b)=>k==='unit'?(a.u.unit||'').localeCompare(b.u.unit||'',undefined,{numeric:true})||(b.u.t||0)-(a.u.t||0):v(a)-v(b));
  ovRows=rows;
+ // unit picker (latest test per unit)
+ const lu=latest().map(u=>({k:uidOf(u),n:u.unit||'',w:calc(u).worst})).sort((a,b)=>a.n.localeCompare(b.n,undefined,{numeric:true}));
+ $('upk').innerHTML=lu.length?lu.map(x=>`<label title="${esc(statusWord[x.w])}"><input type="checkbox" data-uk="${esc(x.k)}"${hidden.has(x.k)?'':' checked'}>${icon(x.w)}${esc(x.n)}</label>`).join(''):'<span class="mut small">Saved units appear here.</span>';
+ chartRows=rows.filter(r=>!hidden.has(uidOf(r.u)));
  // flow bars
- const mx=Math.max(1,...rows.map(r=>r.o.gpm||0));
- $('fbars').innerHTML=rows.filter(r=>r.o.gpm).map(r=>{const need=r.o.save!=null?r.o.gpm-r.o.save:r.o.gpm,extra=r.o.gpm-need;
-  const nm=r.u.unit||'',sn=innerWidth<600&&nm.length>14?nm.slice(0,6)+'…'+nm.slice(-7):nm;
-  return `<div class="nm" title="${esc(nm)}">${esc(sn)}${showAll?`<span class="small mut"> · ${esc(fdt(r.u.t))}</span>`:''}</div><div class="tr"><i style="width:${need/mx*100}%;background:${SC[r.o.worst]}"></i><i style="width:${extra/mx*100}%;background:${SC[r.o.worst]}"></i></div><div class="v">${r.o.gpm.toFixed(1)}</div>`}).join('')||'<div class="mut small" style="grid-column:1/-1">No saved tests match.</div>';
+ const mx=Math.max(1,...chartRows.map(r=>r.o.gpm||0));
+ $('fbars').innerHTML=chartRows.filter(r=>r.o.gpm).map(r=>{const need=r.o.save!=null?r.o.gpm-r.o.save:r.o.gpm,extra=r.o.gpm-need;
+  const nm=r.u.unit||'',sn=innerWidth<600&&nm.length>16?nm.slice(0,7)+'…'+nm.slice(-8):nm;
+  return `<div class="nm" title="${esc(nm)}: ${esc(statusWord[r.o.worst])}">${icon(r.o.worst)}${esc(sn)}${showAll?`<span class="small mut"> · ${esc(fdt(r.u.t))}</span>`:''}</div><div class="tr" style="--sc:${SV[r.o.worst]}"><i style="width:${need/mx*100}%;background:var(--sc)"></i>${extra>0.005?`<i style="width:calc(${extra/mx*100}% - 2px)"></i>`:''}</div><div class="v">${r.o.gpm.toFixed(1)}</div>`}).join('')||`<div class="mut small" style="grid-column:1/-1">${hidden.size&&chartRows.length<rows.length?'All units are switched off above.':'No saved tests match.'}</div>`;
  // table
  const byU=new Map();for(const t of tests){const k=uidOf(t);byU.set(k,(byU.get(k)||[]).concat(t))}
  const cells=(u,o)=>`<td>${esc(fdt(u.t))}</td><td class="n">${esc(u.airT||'—')}</td><td class="n"><b>${o.gpm==null?'—':(o.floor?'≥':'')+o.gpm.toFixed(2)}</b></td><td class="n">${f1(o.dt)}</td><td class="n">${f1(o.app)}</td><td class="n">${f1(o.sct)}</td><td class="n">${f1(o.sc)}</td><td class="n">${f1(o.sh)}</td><td class="n">${o.cr==null?'—':o.cr.toFixed(1)}</td><td class="n">${f1(o.wdp)}</td><td class="n">${o.hr==null?'—':o.hr.toFixed(1)+'×'}</td><td class="n">${o.pctRla==null?'—':o.pctRla.toFixed(0)+'%'}</td><td class="n">${o.imb==null?'—':o.imb.toFixed(1)+'%'}</td><td class="n">${o.save==null?'—':o.save.toFixed(2)}</td><td><span style="color:${SC[o.comp.s]};font-weight:600">${esc(o.comp.k)}</span></td><td class="fd"><span class="dot" style="background:${SC[o.worst]}"></span>${esc(findTxt(o))}</td><td class="acts2"><button type="button" class="ghost" data-ed="${esc(u.id)}">Edit</button><button type="button" class="ghost" data-del="${esc(u.id)}">Delete</button></td>`;
@@ -462,13 +487,21 @@ function drawMap(){
  for(const v of [0,10,20,30,40])g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="${c('--line')}"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" font-size="12" fill="${c('--mut')}">${v}</text>`;
  g+=`<text x="${L+pw/2}" y="${H-6}" text-anchor="middle" font-size="12" fill="${c('--mut')}">Water rise, °F</text>`;
  g+=`<text transform="translate(12 ${T+ph/2}) rotate(-90)" text-anchor="middle" font-size="12" fill="${c('--mut')}">Approach, °F</text>`;
- const pts=ovRows.filter(p=>p.o.dt!=null&&p.o.app!=null);
+ const pts=chartRows.filter(p=>p.o.dt!=null&&p.o.app!=null);
  const gmax=Math.max(1,...pts.map(p=>p.o.gpm||0));
- const col={r:c('--red'),a:c('--amb'),g:c('--grn'),n:c('--mut')};
- for(const p of pts){const cx=x(p.o.dt),cy=y(p.o.app),r=5+Math.sqrt((p.o.gpm||0)/gmax)*(narrow?9:13);
-  const right=cx<L+pw*0.7,mx=narrow?14:24,nm=p.u.unit,name=nm.length>mx?nm.slice(0,Math.ceil(mx/2)-1)+'…'+nm.slice(-Math.floor(mx/2)):nm;
-  g+=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="${col[p.o.worst]}" fill-opacity=".85" stroke="${c('--bg')}" stroke-width="2"/>`;
-  g+=`<text x="${right?cx+r+4:cx-r-4}" y="${cy+4}" text-anchor="${right?'start':'end'}" font-size="12" font-weight="600" fill="${c('--ink')}" paint-order="stroke" stroke="${c('--bg')}" stroke-width="3">${esc(name)}</text>`}
+ const vz=getComputedStyle(mapEl.closest('.vz')),col={r:vz.getPropertyValue('--s-r').trim(),a:vz.getPropertyValue('--s-a').trim(),g:vz.getPropertyValue('--s-g').trim(),n:vz.getPropertyValue('--s-n').trim()};
+ const marks=pts.map(p=>({p,cx:x(p.o.dt),cy:y(p.o.app),r:5+Math.sqrt((p.o.gpm||0)/gmax)*(narrow?9:13)}));
+ const boxes=marks.map(m=>({x0:m.cx-m.r,y0:m.cy-m.r,x1:m.cx+m.r,y1:m.cy+m.r})),hit=(b)=>boxes.some(o=>b.x0<o.x1&&b.x1>o.x0&&b.y0<o.y1&&b.y1>o.y0);
+ let lab='';
+ for(const m of marks){const {p,cx,cy,r}=m;g+=`<g><title>${esc(p.u.unit)}: ${esc(statusWord[p.o.worst])}, ${p.o.gpm==null?'no flow':p.o.gpm.toFixed(2)+' gpm'}, rise ${p.o.dt.toFixed(1)} °F, approach ${p.o.app.toFixed(1)} °F</title>${shapeSvg(p.o.worst,cx,cy,r,col[p.o.worst],c('--bg'))}</g>`}
+ for(const m of [...marks].sort((a,b)=>a.cy-b.cy)){const {p,cx,cy,r}=m,mx=narrow?14:24,nm=p.u.unit||'',name=nm.length>mx?nm.slice(0,Math.ceil(mx/2)-1)+'…'+nm.slice(-Math.floor(mx/2)):nm,w=name.length*6.6+4,h=15;
+  const cand=[[cx+r+4,cy+4,'start'],[cx-r-4,cy+4,'end'],[cx,cy-r-6,'middle'],[cx,cy+r+15,'middle'],[cx+r+4,cy-r-2,'start'],[cx+r+4,cy+r+12,'start'],[cx-r-4,cy-r-2,'end'],[cx-r-4,cy+r+12,'end']];
+  const box=([tx,ty,a])=>{const x0=a==='start'?tx:a==='end'?tx-w:tx-w/2;return {x0,y0:ty-12,x1:x0+w,y1:ty-12+h}};
+  const inside=b=>b.x0>=L&&b.x1<=W-R&&b.y0>=T&&b.y1<=T+ph+12;
+  let pick=cand.find(cn=>{const b=box(cn);return inside(b)&&!hit(b)})||cand.find(cn=>inside(box(cn)))||cand[0];
+  boxes.push(box(pick));
+  lab+=`<text x="${pick[0]}" y="${pick[1]}" text-anchor="${pick[2]}" font-size="12" font-weight="600" fill="${c('--ink')}" paint-order="stroke" stroke="${c('--bg')}" stroke-width="3">${esc(name)}</text>`}
+ g+=lab;
  if(!pts.length)g+=`<text x="${L+pw/2}" y="${T+ph/2}" text-anchor="middle" font-size="14" fill="${c('--mut')}">${narrow?'Saved units show here':'Units appear here once saved with water temps and head pressure'}</text>`;
  mapEl.innerHTML=g}
 const mapRO=new ResizeObserver(drawMap);mapRO.observe(mapEl);
@@ -607,6 +640,9 @@ document.querySelectorAll('[data-m]').forEach(b=>b.addEventListener('click',()=>
 $('passGo').addEventListener('click',async()=>{pass=$('passIn').value.trim();local('cwc-pass',pass);sbNote='';syncStatus();await pull();if(!sbNote)flush()});
 $('save').addEventListener('click',save);$('clr').addEventListener('click',clearForm);
 document.querySelectorAll('[data-show]').forEach(b=>b.addEventListener('click',()=>{showAll=b.dataset.show==='all';document.querySelectorAll('[data-show]').forEach(x=>x.classList.toggle('on',x===b));renderOverview()}));
+$('upk').addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.uk;if(!k)return;e.target.checked?hidden.delete(k):hidden.add(k);local('cwc-hidden',[...hidden]);renderOverview()});
+$('upAll').addEventListener('click',()=>{hidden.clear();local('cwc-hidden',[]);renderOverview()});
+$('upNone').addEventListener('click',()=>{for(const u of latest())hidden.add(uidOf(u));local('cwc-hidden',[...hidden]);renderOverview()});
 ['oSort','oFilt'].forEach(k=>$(k).addEventListener('change',renderOverview));$('oFind').addEventListener('input',renderOverview);
 $('ovb').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||b.classList.contains('i'))return;
  if(b.dataset.h){const k=b.dataset.h;openH.has(k)?openH.delete(k):openH.add(k);renderOverview();return}
