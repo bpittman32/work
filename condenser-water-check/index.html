@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Condenser Water Check</title>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1240e0"><meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: field instrument, exact and calm
+   IDEA: an engineering test datasheet clipped to a clipboard
+   PICTURE: the loop meter: well supply as a bar, filled by each condenser's draw
+   COLOUR and TYPE: cobalt strip, white, black, pale cobalt zones; Space Grotesk + Inter
+   LAYOUT: strip, meter, entry sheet with live readout, unit log, notes */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0d18);--ink:light-dark(#0b0d12,#e9ecf5);--mut:light-dark(#5a6070,#9aa2b8);--zone:light-dark(#eef2ff,#141a2e);--line:light-dark(#d5dbef,#262e48);--co:#1240e0;--co2:light-dark(#1240e0,#7d9bff);--red:light-dark(#c4161c,#ff6b6b);--amb:light-dark(#a35f00,#ffb547);--grn:light-dark(#137a3a,#4fd38a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:"Space Grotesk",Inter,sans-serif}
+h2{font-size:22px;margin:0 0 12px;line-height:1.2}
+.band{padding:clamp(20px,3vw,40px) max(4vw,14px)}.wrap{max-width:1240px;margin:0 auto}
+.mut{color:var(--mut)}.small{font-size:13px}
+.scroll{overflow-x:auto}
+.i{position:relative;display:inline-grid;place-items:center;width:18px;height:18px;min-height:0;padding:0;margin-left:6px;border-radius:50%;border:1px solid var(--mut);background:transparent;color:var(--mut);font:600 11px/1 Georgia,serif;font-style:italic;vertical-align:1px;cursor:pointer}
+.i::before{content:"";position:absolute;inset:-12px}
+.i:hover,.i[aria-expanded=true]{border-color:var(--co2);color:var(--co2)}
+#tip{position:absolute;z-index:50;width:min(300px,calc(100vw - 24px));background:var(--ink);color:var(--bg);padding:10px 12px;border-radius:8px;font:400 14px/1.45 Inter,system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+#tip[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.strip{padding:10px max(4vw,14px);border-top:3px solid var(--co);border-bottom:1px solid var(--line)}
+.strip .wrap{display:flex;justify-content:space-between;align-items:baseline;gap:4px 12px;flex-wrap:wrap}
+.strip h1{margin:0;font-size:18px;line-height:1.2}
+.sync{font-size:13px;color:var(--mut)}.sync.warn{color:var(--amb);font-weight:600}
+.tabs{display:flex;gap:4px;margin-left:auto}
+.tabs a{font:600 14px Inter,sans-serif;color:var(--mut);text-decoration:none;padding:8px 12px;border-radius:6px;min-height:40px;display:inline-flex;align-items:center}
+.tabs a[aria-current=page]{background:var(--zone);color:var(--co2)}
+.strip .wrap{align-items:center}
+@media(max-width:600px){.strip h1{width:100%}.tabs{margin-left:0}.sync{order:3;width:100%}}
+</style>
+<header class="strip"><div class="wrap"><h1>Condenser water check</h1><nav class="tabs" aria-label="Views"><a href="#log" id="tLog" aria-current="page">Log a unit</a><a href="#overview" id="tOv">Overview</a></nav><div class="sync" id="sync">Connecting to saved log…</div></div></header>
+<div id="vLog">
+
+<style>
+.meter{background:var(--zone);border-bottom:1px solid var(--line)}.meter .band,.meter{padding-block:clamp(16px,2.5vw,28px)}
+.mgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:16px}
+.k b{display:block;font:600 clamp(26px,5vw,38px)/1.05 "Space Grotesk",sans-serif;white-space:nowrap}
+.k span{font-size:13px;color:var(--mut)}
+.bar{display:flex;height:18px;background:var(--bg);border:1px solid var(--line);border-radius:6px;overflow:hidden;position:relative}
+.bar i{display:block;height:100%;border-right:2px solid var(--zone);opacity:.85}
+.bar .over{position:absolute;right:6px;top:-1px;font-size:13px;font-weight:600;color:var(--red)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font-size:13px;color:var(--mut)}
+.legend b{color:var(--ink);font-weight:600}.legend em{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;font-style:normal;vertical-align:-1px}
+@media(max-width:600px){.mgrid{grid-template-columns:1fr 1fr}.mgrid .k:last-child{grid-column:1/-1}}
+</style>
+<section class="band meter"><div class="wrap">
+<div class="mgrid">
+ <div class="k"><b class="num" id="mTot">0.0 gpm</b><span id="mTotL">Logged draw, 0 units</span></div>
+ <div class="k"><b class="num" id="mWell">—</b><span>Well supply<button type="button" class="i" data-tip="well" aria-label="What is this?">i</button></span></div>
+ <div class="k"><b class="num" id="mSave">0.0 gpm</b><span>Could save at target SCT<button type="button" class="i" data-tip="msave" aria-label="What is this?">i</button></span></div>
+</div>
+<div class="bar" id="bar" aria-label="Water draw by unit against well supply"></div>
+<div class="legend" id="legend"></div>
+</div></section>
+
+<style>
+.two{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:860px){.two{grid-template-columns:1fr}}
+fieldset{border:1px solid var(--line);border-radius:8px;margin:0 0 14px;padding:12px 14px 4px}
+legend{font:600 14px "Space Grotesk",sans-serif;padding:0 6px;color:var(--ink)}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.row3{grid-template-columns:repeat(3,minmax(0,1fr))}
+label{display:block;font-size:13px;color:var(--mut);margin-bottom:10px}
+input,select,textarea{display:block;width:100%;font:16px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:9px 10px;min-height:44px;margin-top:3px}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--co2);outline-offset:1px}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.seg button{flex:1 1 0;min-width:90px}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:8px 14px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button.on,button.pri{background:var(--co);border-color:var(--co);color:#fff}
+.hide{display:none}
+.out{border:1px solid var(--line);border-radius:8px;padding:16px 18px;box-shadow:0 1px 2px rgba(10,20,60,.06)}
+.big{font:600 clamp(38px,8vw,56px)/1 "Space Grotesk",sans-serif;white-space:nowrap}
+.big small{font-size:.4em;font-weight:500;color:var(--mut)}
+.rd{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 14px;margin:14px 0}
+.rd div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding:5px 0;font-size:15px}
+.rd span{color:var(--mut)}.rd b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.flag{border-left:3px solid;padding:7px 10px;margin:6px 0;font-size:14px;line-height:1.45;background:var(--bg);border-radius:0 6px 6px 0}.flag b{display:block;font-size:14px}.flag span{color:var(--mut)}
+.grp h3{font:600 12px Inter,sans-serif;color:var(--mut);margin:14px 0 2px;letter-spacing:.02em}
+.rd{margin:0!important}
+.out{background:var(--bg)!important}
+.acts2{white-space:nowrap}.ghost{min-height:34px;padding:4px 10px;font-size:13px;border-color:transparent;color:var(--co2);background:transparent}.ghost:hover{border-color:var(--line)}
+.flag.r{border-color:var(--red)}.flag.a{border-color:var(--amb)}.flag.g{border-color:var(--grn)}.flag.n{border-color:var(--mut)}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+@media(max-width:600px){.rd{grid-template-columns:1fr}}
+</style>
+<section class="band"><div class="wrap two">
+<form id="f" autocomplete="off">
+ <h2>Log a condenser</h2>
+ <fieldset><legend>Unit</legend>
+  <div class="row"><label>Unit ID<input id="unit" required placeholder="e.g. Room 4 cond 2"></label>
+  <label>Refrigerant<select id="ref"><option>R-404A</option><option>R-407C</option></select></label></div>
+ </fieldset>
+ <fieldset><legend>Refrigerant side</legend>
+  <div class="row"><label>Discharge (head) pressure, psig<input id="psig" type="number" inputmode="decimal" step="any"></label>
+  <label>Liquid line temp, °F<button type="button" class="i" data-tip="sc" aria-label="What is this?">i</button><input id="llt" type="number" inputmode="decimal" step="any"></label>
+  <label>Suction pressure at compressor, psig<input id="sucP" type="number" inputmode="decimal" step="any"></label>
+  <label>Suction line temp at compressor, °F<input id="sucT" type="number" inputmode="decimal" step="any"></label></div>
+  <label>Discharge line temp, °F (optional)<input id="dlt" type="number" inputmode="decimal" step="any"></label>
+ </fieldset>
+ <fieldset><legend>Evaporator side</legend>
+  <div class="row row3"><label>Evap pressure, psig<button type="button" class="i" data-tip="est" aria-label="What is this?">i</button><input id="evP" type="number" inputmode="decimal" step="any"></label>
+  <label>Air inlet, °F<input id="airT" type="number" inputmode="decimal" step="any"></label>
+  <label>Air inlet RH, %<input id="airRH" type="number" inputmode="decimal" step="any"></label></div>
+ </fieldset>
+ <fieldset><legend>Water side</legend>
+  <div class="row"><label>Water in, °F<input id="ewt" type="number" inputmode="decimal" step="any"></label>
+  <label>Water out, °F<input id="lwt" type="number" inputmode="decimal" step="any"></label>
+  <label>Supply water pressure, psig<input id="wSup" type="number" inputmode="decimal" step="any"></label>
+  <label>Return water pressure, psig<input id="wRet" type="number" inputmode="decimal" step="any"></label></div>
+  <div class="seg" role="group" aria-label="Flow method">
+   <button type="button" data-m="meter" class="on">Flow meter</button><button type="button" data-m="bucket">Bucket / timed</button><button type="button" data-m="est">Estimate</button>
+  </div>
+  <div data-p="bucket" class="row hide"><label>Gallons caught<input id="gal" type="number" inputmode="decimal" step="any" value="5"></label>
+   <label>Seconds to fill<input id="sec" type="number" inputmode="decimal" step="any"></label></div>
+  <div data-p="meter"><label>Flow, gpm<input id="gpmIn" type="number" inputmode="decimal" step="any"></label></div>
+  <details style="margin:0 0 10px"><summary class="small" style="cursor:pointer;min-height:32px">Valve headroom test (optional)</summary>
+  <label>Flow with valve held full open, gpm<button type="button" class="i" data-tip="full" aria-label="What is this?">i</button><input id="fGpm" type="number" inputmode="decimal" step="any"></label>
+  <div class="row hide"><label>Gallons, valve full open<input id="fGal" type="number" inputmode="decimal" step="any"></label><label>Seconds, valve full open<input id="fSec" type="number" inputmode="decimal" step="any"></label></div></details>
+  <div data-p="est" class="hide">
+   <label>Evaporator load, BTU/h, if known<button type="button" class="i" data-tip="estm" aria-label="What is this?">i</button><input id="evap" type="number" inputmode="decimal" step="any"></label></div>
+ </fieldset>
+ <fieldset><legend>Compressor<button type="button" class="i" data-tip="comp" aria-label="What is this?">i</button></legend>
+  <div class="row row3"><label>Amps A<input id="ampA" type="number" inputmode="decimal" step="any"></label><label>Amps B<input id="ampB" type="number" inputmode="decimal" step="any"></label><label>Amps C<input id="ampC" type="number" inputmode="decimal" step="any"></label></div>
+  <div class="row row3"><label>Volts<input id="volts" type="number" inputmode="decimal" step="any"></label><label>Nameplate RLA<input id="rla" type="number" inputmode="decimal" step="any"></label>
+  <label>Phase<select id="ph"><option value="3">3</option><option value="1">1</option></select></label></div>
+ </fieldset>
+ <fieldset><legend>Off-cycle checks</legend>
+  <label>Water still runs with compressor off?<button type="button" class="i" data-tip="leak" aria-label="What is this?">i</button><select id="leak"><option value="">Not checked</option><option value="no">No — valve closes</option><option value="yes">Yes — still flowing</option></select></label>
+    <div class="row"><label>Standing head pressure, psig<button type="button" class="i" data-tip="nc" aria-label="What is this?">i</button><input id="offP" type="number" inputmode="decimal" step="any"></label>
+  <label>Standing liquid temp, °F<input id="offT" type="number" inputmode="decimal" step="any"></label></div>
+  <label>Notes<textarea id="notes" rows="2"></textarea></label>
+ </fieldset>
+</form>
+
+<div>
+ <div class="out" aria-live="polite">
+  <div class="mut small">Water flow</div>
+  <div class="big" id="oG">— <small>gpm</small></div>
+  <div id="oRd"></div>
+  <div id="oFl"></div>
+  <div class="acts"><button class="pri" id="save" type="button">Save unit</button><button id="clr" type="button">Clear form</button></div>
+  <div class="small mut" id="saveMsg" style="margin-top:8px"></div>
+ </div>
+ <fieldset style="margin-top:16px"><legend>Loop settings</legend>
+  <div class="row row3"><label>Well supply, gpm<button type="button" class="i" data-tip="well" aria-label="What is this?">i</button><input id="well" type="number" inputmode="decimal" step="any"></label>
+  <label>Target SCT, °F<button type="button" class="i" data-tip="tsct" aria-label="What is this?">i</button><input id="tSct" type="number" inputmode="decimal" step="any" value="95"></label>
+  <label>Good approach, °F<button type="button" class="i" data-tip="tapp" aria-label="What is this?">i</button><input id="tApp" type="number" inputmode="decimal" step="any" value="8"></label></div>
+ </fieldset>
+</div>
+</div></section>
+</div>
+
+<style>
+.log{border-top:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:8px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font:600 13px Inter,sans-serif;color:var(--mut)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.tbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+td button{min-height:36px;padding:4px 10px;font-size:13px}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut)}.stack td:empty{display:none}.stack td.uc,.stack td:last-child{padding-inline-start:0}.stack td.uc::before,.stack td:last-child::before{content:none}}
+</style>
+<style>
+.map{border-top:1px solid var(--line)}
+.fig{position:relative;height:clamp(300px,60vw,440px);background:var(--bg);border:1px solid var(--line);border-radius:8px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.keyl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 18px;margin-top:10px;font-size:14px}
+.keyl b{font-family:"Space Grotesk",sans-serif}
+@media(max-width:600px){.keyl{grid-template-columns:1fr}}
+</style>
+<style>
+.ovh{display:flex;justify-content:space-between;align-items:end;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:18px}
+.sgrid div{border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.sgrid b{display:block;font:600 24px/1.1 "Space Grotesk",sans-serif;white-space:nowrap}
+.sgrid span{font-size:13px;color:var(--mut)}.sgrid em.c{font-style:normal}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:end;margin-bottom:16px}
+.ctl label{margin:0;min-width:140px;flex:1 1 140px}
+.ctl .seg{margin:0;flex:2 1 260px}
+.fb{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 4.5em;gap:6px 10px;align-items:center;font-size:14px}
+.fb .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fb .tr{height:14px;background:var(--zone);border-radius:3px;display:flex;overflow:hidden}
+.fb .tr i{display:block;height:100%}.fb .tr i+i{opacity:.35}
+.fb .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.blk{margin:22px 0}.blk h2{font-size:19px}
+.ovt{font-size:14px;min-width:1100px}
+.ovt th,.ovt td{padding:7px 8px;white-space:nowrap}
+.ovt td.fd{white-space:normal;min-width:220px}
+.ovt tr.hist td{background:var(--zone);font-size:13px}
+.lnk{background:none;border:0;padding:0;min-height:0;font:inherit;font-weight:600;color:var(--co2);cursor:pointer;text-align:left}
+@media(max-width:600px){.sgrid div:last-child:nth-child(odd){grid-column:1/-1}.sgrid{grid-template-columns:1fr 1fr}.sgrid b{font-size:20px}.fb{grid-template-columns:minmax(0,8.5em) minmax(0,1fr) 3em;font-size:13px}}
+</style>
+<div id="vOv" hidden>
+<section class="band"><div class="wrap">
+<div class="ovh"><h2 style="margin:0">All systems</h2><div class="acts" style="margin:0"><button id="sbSend" type="button">Send to Supabase</button><button id="copy" type="button">Copy as CSV</button></div></div>
+<p class="small mut" id="copyMsg" style="margin:-8px 0 10px"></p>
+<div class="sgrid" id="sum"></div>
+<div class="ctl">
+ <div class="seg" role="group" aria-label="Which tests"><button type="button" data-show="latest" class="on">Latest per unit</button><button type="button" data-show="all">Every test</button></div>
+ <label>Sort by<select id="oSort"><option value="gpm">Flow, highest first</option><option value="save">Could save</option><option value="dt">Water rise, lowest first</option><option value="app">Approach, highest first</option><option value="t">Newest first</option><option value="unit">Unit name</option></select></label>
+ <label>Show<select id="oFilt"><option value="">All units</option><option value="r">Problems (red)</option><option value="a">Watch (amber)</option><option value="ok">Good</option><option value="cs">Compressor suspect</option></select></label>
+ <label>Find unit<input id="oFind" type="search" placeholder="Name"></label>
+</div>
+<div class="blk"><h2>Flow by unit<button type="button" class="i" data-tip="fbar" aria-label="What is this?">i</button></h2><div class="fb" id="fbars"></div></div>
+<div class="blk"><h2>Where each unit lands<button type="button" class="i" data-tip="map" aria-label="What is this?">i</button></h2><div class="fig"><svg id="map" role="img" aria-label="Units plotted by water rise and approach"></svg></div></div>
+<div class="blk"><h2>Comparison<button type="button" class="i" data-tip="cmp" aria-label="What is this?">i</button></h2>
+<div class="scroll"><table class="ovt"><thead><tr><th>Unit</th><th>Tested</th><th class="n">Air in °F</th><th class="n">gpm</th><th class="n">Rise °F</th><th class="n">Approach</th><th class="n">SCT °F</th><th class="n">Subcool</th><th class="n">Superheat</th><th class="n">Comp. ratio</th><th class="n">Water ΔP</th><th class="n">Headroom</th><th class="n">% RLA</th><th class="n">Imbal.</th><th class="n">Save gpm</th><th>Compressor</th><th>Findings</th><th></th></tr></thead><tbody id="ovb"></tbody></table></div>
+</div>
+</div></section>
+</div>
+
+<style>
+.notes{background:var(--zone)}
+.notes details{border-bottom:1px solid var(--line);padding:10px 0}
+.notes summary{font:600 17px "Space Grotesk",sans-serif;cursor:pointer;min-height:32px}
+.notes ul{margin:8px 0 0;padding-left:20px}.notes li{margin:4px 0;max-width:72ch}
+</style>
+<section class="band notes" id="vNotes"><div class="wrap">
+<h2>Field method</h2>
+<details><summary>Taking the readings</summary><ul>
+<li>Let the system run steady 10–15 minutes first. The Penn valve hunts while head pressure settles.</li>
+<li>Water temps: clamp-on probes on bare copper at the barrel's inlet and outlet, wrapped with a bit of insulation. Read them at the same time.</li>
+<li>Flow: read the flow meter once the reading settles. The Penn valve modulates, so watch it for a minute and log the average. A bucket test at the drain (5 gal in 60 s is 5 gpm) is a backup if a meter won't fit.</li>
+<li>Head pressure at the discharge or receiver port. For R-407C the app shows both bubble and dew temps and uses the midpoint as SCT.</li>
+<li>Off-cycle check: kill the compressor and watch the drain for a few minutes. A Penn valve should close once head pressure falls below its opening point. Water still running means a valve that's set too low, dirty or worn.</li>
+</ul></details>
+<details><summary>Reading the results</summary><ul>
+<li>Water rise (ΔT) is the quickest tell. Well water around 50–55 °F with SCT near 95 °F should come out in the 80s, a 20–30 °F rise. Under 10 °F means the water is going through barely used.</li>
+<li>Approach (SCT − water out) under ~10 °F is a clean barrel. A large approach with a small rise means too much water. A large approach with a decent rise points to scale inside the tubes.</li>
+<li>Heat check: water heat (500 × gpm × ΔT) must be more than the compressor's electrical heat, since the condenser rejects the evaporator load plus the compressor input. If it comes out less, recheck the probes or the timing.</li>
+<li>"Save gpm" assumes the same heat load, with the valve raised until SCT reaches your target and water leaves at target minus the good approach.</li>
+</ul></details>
+<details><summary>Test conditions from −5 °F to 120 °F air</summary><ul>
+<li>Water use follows the load, so the same unit can be fine at −5 °F and short of water at 120 °F. Log the air inlet temp with every reading, and re-measure a unit under a new name (for example "Room 4 cond 2 @ 95F") to keep conditions separate.</li>
+<li>To be sure a unit can do its job, check it at the hottest condition you can run, or use the valve headroom test: hold the Penn valve fully open and read the flow meter. With 2× or more what it uses now, it has room for heavier loads. Under about 1.3×, it will run out of water when the load goes up.</li>
+<li>At the cold end, suction pressure drops and compression ratio climbs. Discharge temperature rises and the liquid quench does more work, so watch superheat at the compressor and the discharge line there.</li>
+<li>Low water ΔP (supply minus return) on a unit that's short of water points to supply pressure or a plugged strainer, not the valve or the barrel.</li>
+</ul></details>
+<details><summary>Ruling out the compressor</summary><ul>
+<li>The condenser rejects the evaporator load plus the compressor's electrical input. The compressor can't push more heat into the water than the power it draws, so the app works out how much of the flow its heat accounts for.</li>
+<li>Amps at or under RLA, discharge line under 225 °F and a heat balance that closes mean the compressor isn't what's driving the water use. Look at the valve, the barrel and the charge instead.</li>
+<li>Hot gas bypass keeps the compressor fully loaded all the time, so its heat is a constant part of the water load. That's the design, not a fault.</li>
+<li>Subcooling over ~15 °F with a large approach points to overcharge flooding the barrel. Standing pressure more than ~10 psi above saturation at the water temperature points to non-condensables. Both raise head pressure and make the Penn valve open further.</li>
+</ul></details>
+<details><summary>Raising setpoints on these systems</summary><ul>
+<li>Raise the Penn valve range screw in small steps and re-time the flow after it settles.</li>
+<li>TXVs are happy with steady, higher head; low head starves them. The EPRs control evaporator pressure and aren't affected by head pressure.</li>
+<li>Hot gas bypass and liquid quench are suction-side controls, but higher head raises discharge temperature. Watch the discharge line, about 6 in. from the compressor; the app flags it above 225 °F.</li>
+<li>Higher head also raises compressor amps a little. Check you're still inside the compressor's envelope for the refrigerant and suction temp.</li>
+</ul></details>
+</div></section>
+
+<div id="tip" role="tooltip" hidden></div>
+<script id="pt" type="application/json">{"R404A":[[-40,4.9,4.3],[-38,5.9,5.3],[-36,7.0,6.3],[-34,8.0,7.4],[-32,9.2,8.5],[-30,10.3,9.6],[-28,11.5,10.8],[-26,12.8,12.0],[-24,14.1,13.3],[-22,15.4,14.6],[-20,16.8,16.0],[-18,18.3,17.4],[-16,19.8,18.9],[-14,21.3,20.4],[-12,22.9,22.0],[-10,24.6,23.6],[-8,26.3,25.3],[-6,28.0,27.0],[-4,29.8,28.8],[-2,31.7,30.7],[0,33.7,32.6],[2,35.7,34.6],[4,37.7,36.6],[6,39.8,38.7],[8,42.0,40.9],[10,44.3,43.1],[12,46.6,45.4],[14,49.0,47.8],[16,51.5,50.2],[18,54.0,52.7],[20,56.6,55.3],[22,59.3,57.9],[24,62.0,60.7],[26,64.8,63.5],[28,67.8,66.4],[30,70.7,69.3],[32,73.8,72.4],[34,77.0,75.5],[36,80.2,78.7],[38,83.5,82.0],[40,86.9,85.4],[42,90.4,88.8],[44,94.0,92.4],[46,97.6,96.0],[48,101.4,99.8],[50,105.3,103.6],[52,109.2,107.5],[54,113.3,111.6],[56,117.4,115.7],[58,121.7,119.9],[60,126.0,124.2],[62,130.4,128.7],[64,135.0,133.2],[66,139.7,137.8],[68,144.4,142.6],[70,149.3,147.4],[72,154.3,152.4],[74,159.4,157.5],[76,164.6,162.7],[78,169.9,168.0],[80,175.4,173.4],[82,181.0,179.0],[84,186.7,184.7],[86,192.5,190.5],[88,198.4,196.4],[90,204.5,202.4],[92,210.7,208.6],[94,217.0,214.9],[96,223.5,221.4],[98,230.0,228.0],[100,236.8,234.7],[102,243.6,241.5],[104,250.7,248.5],[106,257.8,255.7],[108,265.1,263.0],[110,272.6,270.4],[112,280.2,278.0],[114,287.9,285.8],[116,295.8,293.7],[118,303.9,301.7],[120,312.1,309.9],[122,320.5,318.3],[124,329.0,326.9],[126,337.7,335.6],[128,346.6,344.5],[130,355.7,353.6],[132,364.9,362.8],[134,374.3,372.3],[136,384.0,381.9],[138,393.7,391.7],[140,403.7,401.7],[142,413.9,412.0],[144,424.3,422.4],[146,434.9,433.0],[148,445.7,443.9],[150,456.8,455.0]],"R407C":[[-40,2.7,-2.3],[-38,3.7,-1.6],[-36,4.6,-0.8],[-34,5.6,-0.0],[-32,6.6,0.8],[-30,7.7,1.6],[-28,8.8,2.5],[-26,10.0,3.5],[-24,11.2,4.4],[-22,12.4,5.4],[-20,13.7,6.5],[-18,15.1,7.6],[-16,16.5,8.7],[-14,17.9,9.9],[-12,19.4,11.1],[-10,20.9,12.3],[-8,22.5,13.7],[-6,24.2,15.0],[-4,25.9,16.4],[-2,27.7,17.9],[0,29.5,19.4],[2,31.4,21.0],[4,33.3,22.6],[6,35.3,24.3],[8,37.4,26.1],[10,39.5,27.9],[12,41.7,29.8],[14,44.0,31.7],[16,46.3,33.7],[18,48.7,35.7],[20,51.2,37.9],[22,53.8,40.1],[24,56.4,42.3],[26,59.1,44.7],[28,61.9,47.1],[30,64.7,49.6],[32,67.7,52.1],[34,70.7,54.8],[36,73.8,57.5],[38,77.0,60.3],[40,80.2,63.2],[42,83.6,66.1],[44,87.0,69.2],[46,90.6,72.3],[48,94.2,75.5],[50,97.9,78.8],[52,101.7,82.2],[54,105.6,85.7],[56,109.6,89.3],[58,113.7,93.0],[60,117.9,96.8],[62,122.2,100.7],[64,126.7,104.7],[66,131.2,108.8],[68,135.8,113.0],[70,140.5,117.3],[72,145.4,121.7],[74,150.3,126.2],[76,155.4,130.9],[78,160.5,135.6],[80,165.8,140.5],[82,171.2,145.5],[84,176.8,150.6],[86,182.4,155.8],[88,188.2,161.2],[90,194.1,166.7],[92,200.1,172.3],[94,206.2,178.1],[96,212.5,183.9],[98,218.9,189.9],[100,225.5,196.1],[102,232.1,202.4],[104,239.0,208.8],[106,245.9,215.4],[108,253.0,222.1],[110,260.2,229.0],[112,267.6,236.1],[114,275.1,243.2],[116,282.8,250.6],[118,290.6,258.1],[120,298.6,265.8],[122,306.7,273.6],[124,315.0,281.6],[126,323.4,289.8],[128,332.0,298.1],[130,340.7,306.6],[132,349.7,315.3],[134,358.7,324.2],[136,368.0,333.3],[138,377.4,342.6],[140,387.0,352.0],[142,396.7,361.7],[144,406.7,371.6],[146,416.8,381.7],[148,427.1,392.0],[150,437.5,402.5]]}</script>
+<script>
+{
+const PT=JSON.parse(document.getElementById('pt').textContent);
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>{const n=parseFloat(v);return Number.isFinite(n)?n:null};
+const f1=v=>v==null?'—':v.toFixed(1);
+const f0=v=>v==null?'—':Math.round(v).toLocaleString();
+const COLORS=['#1240e0','#e0476a','#0f9d7a','#f0a400','#7a3ff2','#00a3d9','#c2591d','#5b6b8c'];
+let method='meter',tests=[],cfg={well:null,tSct:95,tApp:8},db=null,canWrite=true;
+const FIELDS0=['unit','ref','psig','evP','airT','airRH','dlt','llt','ewt','lwt','gal','sec','gpmIn','evap','volts','ampA','ampB','ampC','rla','sucP','sucT','wSup','wRet','fGpm','fGal','fSec','ph','leak','offP','offT','notes'];
+
+const FIELDS=FIELDS0.filter(k=>document.getElementById(k));
+const TIPS={
+msave:'Total of each unit\'s "could save": how much its flow would drop if its valve were raised to hold the target SCT.',
+well:'What the well can deliver to the whole loop, from a main meter, the pump rating or a pump test. Only used for the bar at the top. Leave blank if unknown.',
+tsct:'The condensing temperature you\'re willing to let the Penn valves hold. 95 °F is a sensible default. Used for "could save".',
+tapp:'How close a clean barrel gets its leaving water to SCT. 8 °F is a reasonable default.',
+rise:'Water out minus water in. On well water, 25–35 °F is good. Under 15 °F, the valve passes more water than the load needs.',
+app:'SCT minus water out. A clean barrel gets within 8–10 °F. A big approach with a small rise means too much water; with a decent rise it points to scale.',
+thr:'Heat the water carries away: 500 × gpm × ΔT. It must be more than the compressor heat.',
+wdp:'Supply minus return water pressure. Under about 5 psi on a unit that\'s short of water points to supply pressure or a plugged strainer.',
+full:'Hold the Penn valve fully open (manual flush) and read the meter: the most water this unit can get. 2× today\'s flow or more leaves room for hotter test conditions; under 1.3× it will run short.',
+tflow:'Flow this unit would need with the valve raised until SCT reaches your target, and water leaving at target minus good approach. Same heat load assumed.',
+save:'Today\'s flow minus the flow at target.',
+sct:'Saturated condensing temperature: head pressure converted on the PT chart. For R-407C, the midpoint of bubble and dew.',
+glide:'R-407C condenses over a range. Bubble is where it\'s all liquid, dew where it starts to condense.',
+sc:'Bubble-point temperature minus liquid line temp. Over about 15 °F with a large approach suggests overcharge backing liquid up in the barrel.',
+sst:'Suction pressure at the compressor converted to saturation temperature (dew point).',
+sh:'Suction line temp minus suction SST. Under 8 °F risks liquid floodback; over 50 °F drives discharge temperature up. The liquid quench controls it.',
+cr:'Absolute discharge pressure over absolute suction pressure. It climbs at cold test conditions.',
+nc:'Non-condensables test. Compressor off 20–30 min (flush the valve to speed it up) until the barrel settles, then read head pressure and the liquid temp at the barrel outlet. More than about 10 psi above saturation points to air or nitrogen.',
+est:'Evaporator pressure converted to saturation temperature. Optional.',
+td:'Air inlet temp minus evaporator temp. Over 20 °F suggests ice, dirt or a fan problem. Under about 4 °F is a light load.',
+adp:'Dew point of the air entering the coil. If the coil is colder than this, it\'s pulling moisture.',
+amps:'Average of the three phase readings.',
+imb:'Largest difference from the average, as a percent of it. Over 10% needs checking.',
+rla:'Average amps as a percent of nameplate RLA. Over 100% marks the compressor as suspect.',
+cheat:'Volts × amps × 1.732 (3-phase) × 0.85 power factor, converted to BTU/h.',
+share:'Compressor heat as a share of the heat in the water. The rest is evaporator load. A high share is normal with hot gas bypass on a light load.',
+comp:'The condenser rejects the evaporator load plus the compressor\'s electrical input, so the compressor can\'t put more heat in the water than the power it draws. Ruled out means amps at or under RLA, discharge line under 225 °F, and a heat balance that adds up: the rest of the flow is set by the Penn valve and the barrel. With hot gas bypass the compressor stays fully loaded, so its share is high on light loads by design.',
+leak:'Kill the compressor and watch the flow for 2–3 minutes. A Penn valve should close once head pressure drops.',
+estm:'No flow reading: flow = (evaporator load + compressor heat) ÷ (500 × ΔT). Leave the load blank and you get the least the flow could be.',
+fbar:'Each unit\'s flow. The solid part is what it would need at your target SCT; the faded part is what it could save.',
+cmp:'Every reading side by side. Scroll sideways on a phone. Tap "Show n tests" under a unit to see its earlier tests.',
+map:'Each dot is a unit: water rise across, approach up. Dot size is flow, colour is its worst finding. Good: big rise, small approach. Too much water: valve set low or not closing. Head too low: raise the setpoint. Fouled or charge: clean the barrel, check subcooling.'};
+const IB=k=>`<button type="button" class="i" data-tip="${k}" aria-label="What is this?">i</button>`;
+function satT(ref,p,col){const r=PT[ref==='R-407C'?'R407C':'R404A'];if(p==null)return null;
+ for(let i=0;i<r.length-1;i++){const a=r[i][col],b=r[i+1][col];if(p>=a&&p<=b)return r[i][0]+(p-a)/(b-a)*(r[i+1][0]-r[i][0])}return null}
+function satP(ref,t,col){const r=PT[ref==='R-407C'?'R407C':'R404A'];if(t==null)return null;
+ for(let i=0;i<r.length-1;i++){const a=r[i][0],b=r[i+1][0];if(t>=a&&t<=b)return r[i][col]+(t-a)/(b-a)*(r[i+1][col]-r[i][col])}return null}
+
+function calc(d){
+ const o={};const ewt=num(d.ewt),lwt=num(d.lwt),p=num(d.psig);
+ o.dt=(ewt!=null&&lwt!=null)?lwt-ewt:null;
+ o.bub=satT(d.ref,p,1);o.dew=satT(d.ref,p,2);
+ o.sct=(o.bub!=null&&o.dew!=null)?(o.bub+o.dew)/2:null;
+ o.app=(o.sct!=null&&lwt!=null)?o.sct-lwt:null;
+ const v=num(d.volts),ph=[num(d.ampA),num(d.ampB),num(d.ampC)].filter(x=>x!=null&&x>0);
+ const a=ph.length?ph.reduce((s,x)=>s+x,0)/ph.length:num(d.amps);o.amps=a;
+ o.imb=ph.length>=2?Math.max(...ph.map(x=>Math.abs(x-a)))/a*100:null;
+ o.compBtu=(v&&a)?v*a*(d.ph==='1'?1:1.732)*0.85*3.412:null;
+ const m=d.method||'meter';o.floor=false;
+ if(m==='bucket'){const g=num(d.gal),s=num(d.sec);o.gpm=(g&&s)?g/s*60:null}
+ else if(m==='meter'){o.gpm=num(d.gpmIn)}
+ else{const ev=num(d.evap);const thr=(ev||0)+(o.compBtu||0);
+  o.gpm=(thr>0&&o.dt>0)?thr/(500*o.dt):null;o.floor=!ev}
+ o.thr=(o.gpm!=null&&o.dt!=null)?500*o.gpm*o.dt:null;
+ const tS=num(cfg.tSct),tA=num(cfg.tApp);o.save=null;o.newGpm=null;
+ if(o.thr>0&&tS!=null&&tA!=null&&ewt!=null){const nl=tS-tA;
+  if(nl>lwt&&nl>ewt){o.newGpm=o.thr/(500*(nl-ewt));o.save=Math.max(0,o.gpm-o.newGpm)}else o.save=0}
+ const eP=num(d.evP),aT=num(d.airT),rh=num(d.airRH);
+ const eb=satT(d.ref,eP,1),ed=satT(d.ref,eP,2);o.est=(eb!=null&&ed!=null)?(eb+ed)/2:null;o.estDew=ed;
+ o.td=(o.est!=null&&aT!=null)?aT-o.est:null;
+ if(aT!=null&&rh>0&&rh<=100){const c=(aT-32)/1.8,g=Math.log(rh/100)+17.625*c/(243.04+c);o.adp=243.04*g/(17.625-g)*1.8+32}else o.adp=null;
+ const sP=num(d.sucP),sTm=num(d.sucT);o.sst=satT(d.ref,sP,2);o.sh=(o.sst!=null&&sTm!=null)?sTm-o.sst:null;
+ o.cr=(sP!=null&&p!=null)?(p+14.7)/(sP+14.7):null;
+ const wS=num(d.wSup),wR=num(d.wRet);o.wdp=(wS!=null&&wR!=null)?wS-wR:null;
+ const fg=num(d.fGal),fs=num(d.fSec);o.fullGpm=num(d.fGpm)??((fg&&fs)?fg/fs*60:null);
+ const llt=num(d.llt);o.sc=(o.bub!=null&&llt!=null)?o.bub-llt:null;
+ const oP=num(d.offP),oT=num(d.offT);o.offSat=satP(d.ref,oT,1);o.nc=(oP!=null&&o.offSat!=null)?oP-o.offSat:null;
+ const rla=num(d.rla),amps=o.amps,dl=num(d.dlt);
+ o.pctRla=(rla&&amps)?amps/rla*100:null;
+ o.share=(o.compBtu&&o.thr>0&&m!=='est')?o.compBtu/o.thr*100:null;
+ o.compGpm=(o.compBtu&&o.dt>0)?o.compBtu/(500*o.dt):null;
+ // compressor verdict
+ const why=[];
+ if(o.pctRla!=null&&o.pctRla>100)why.push('drawing '+o.pctRla.toFixed(0)+'% of RLA');
+ if(dl!=null&&dl>225)why.push('discharge line '+dl.toFixed(0)+' °F');
+ if(o.imb!=null&&o.imb>10)why.push('current imbalance '+o.imb.toFixed(0)+'%');
+ if(o.share!=null&&o.share>100)why.push('heat balance doesn\'t close');
+ if(why.length)o.comp={s:'r',k:'Suspect',t:'Needs a closer look: '+why.join(', ')+'.'};
+ else if(o.pctRla!=null&&o.share!=null)o.comp={s:'g',k:'Ruled out',t:'Runs at '+o.pctRla.toFixed(0)+'% of RLA. Its heat accounts for '+o.compGpm.toFixed(2)+' of the '+o.gpm.toFixed(2)+' gpm ('+o.share.toFixed(0)+'%)'+'.'};
+ else o.comp={s:'n',k:'Not checked',t:'Enter amps, volts, RLA and flow.'};
+ const F=[];
+ if(o.nc!=null&&o.nc>10)F.push(['r','Non-condensables','Standing pressure is '+o.nc.toFixed(0)+' psi above saturation at '+oT+' °F. That points to non-condensables: recover, evacuate and recharge.']);
+ if(o.sc!=null&&o.sc>15&&o.app!=null&&o.app>15)F.push(['a','Overcharge likely','Subcooling '+o.sc.toFixed(0)+' °F with a large approach. Liquid is backing up in the barrel: likely overcharge.']);
+ else if(o.sc!=null&&o.sc>15)F.push(['a','High subcooling','Subcooling '+o.sc.toFixed(0)+' °F is high. Check the charge.']);
+ if(d.leak==='yes')F.push(['r','Valve not closing','Water runs with the compressor off. The valve isn\'t closing: raise its setpoint, clean it or replace it.']);
+ const highHead=o.sct!=null&&tS!=null&&o.sct>=tS-2;
+ o.fouled=o.app!=null&&o.app>15&&highHead&&!(o.sc>15)&&!(o.nc>10);
+ if(o.fouled)F.push(['r','Barrel fouled','Head is at target but water leaves '+o.app.toFixed(0)+' °F below SCT. Likely scale: cleaning, not the setpoint, will cut flow.']);
+ else if(o.dt!=null&&o.dt<10)F.push(['r','Rise under 10 °F','Water is going through barely used.']);
+ else if(o.dt!=null&&o.dt<15)F.push(['a','Low water rise','Only '+o.dt.toFixed(1)+' °F. Room to cut flow.']);
+ if(o.sct!=null&&tS!=null&&o.sct<tS-5)F.push(['a','Head below target','SCT '+o.sct.toFixed(0)+' °F vs '+tS+' °F target. Raise the Penn valve setpoint.']);
+ if(!o.fouled&&o.app!=null&&o.app>15&&o.dt!=null&&o.dt>=15&&!(o.sc>15)&&!(o.nc>10))F.push(['a','Possible scale','Approach '+o.app.toFixed(0)+' °F even with a decent rise. Check the barrel for scale.']);
+ if(o.thr!=null&&o.compBtu&&!(m==='est')&&o.thr<o.compBtu*0.9)F.push(['n','Heat balance off','Water heat is less than compressor heat, which can\'t be right. Recheck probes and timing.']);
+ const tS2=num(cfg.tSct);
+ if(o.sct!=null&&tS2!=null&&o.sct>tS2+3&&o.app!=null&&o.app<=10&&o.dt!=null&&o.dt>=20)F.push(['r','Short of water','Barrel is working, but it isn\'t getting enough water.'+(o.wdp!=null?' Water ΔP across the unit is '+o.wdp.toFixed(1)+' psi'+(o.wdp<5?', which is low: check supply pressure and the strainer.':'.'):' Check supply pressure and the strainer.')]);
+ if(o.fullGpm!=null&&o.gpm){const hr=o.fullGpm/o.gpm;o.hr=hr;F.push([hr<1.3?'r':hr<2?'a':'g',hr<1.3?'Little valve headroom':hr<2?'Limited valve headroom':'Good valve headroom','Valve full open gives '+o.fullGpm.toFixed(1)+' gpm, '+hr.toFixed(1)+'× what it uses now.'+(hr<1.3?' It will run short at hotter test conditions.':hr<2?' Tight at the hottest conditions.':'')])}
+ if(o.sh!=null&&o.sh<8)F.push(['a','Low superheat','Suction superheat at the compressor is '+o.sh.toFixed(0)+' °F. Risk of liquid floodback: check the liquid quench valve.']);
+ if(o.sh!=null&&o.sh>50)F.push(['a','High superheat','Suction superheat '+o.sh.toFixed(0)+' °F is high. That pushes discharge temperature up: check the quench valve is feeding.']);
+ if(o.imb!=null&&o.imb>10)F.push(['r','Phase imbalance','Current imbalance '+o.imb.toFixed(0)+'% between phases. Check voltage balance and connections, and the motor windings if voltage is balanced.']);
+ if(o.td!=null&&o.td>20)F.push(['a','High coil TD','Coil TD '+o.td.toFixed(0)+' °F is high. Check the coil for ice or dirt and the fans. A starved coil cuts load, so it doesn\'t explain high water use.']);
+ if(o.td!=null&&o.td<4)F.push(['n','Light evap load','Coil TD '+o.td.toFixed(0)+' °F is small: light load on the evaporator. Most of the water load on this unit is compressor heat.']);
+ if(o.nc!=null&&o.nc<=10)F.push(['g','No non-condensables','Standing pressure matches saturation: no sign of non-condensables.']);
+ if(dl!=null&&dl>225)F.push(['r','Hot discharge','Discharge line '+dl.toFixed(0)+' °F is over 225 °F. Don\'t raise head on this one until that\'s sorted.']);
+ if(o.floor&&o.gpm!=null)F.push(['n','Flow is a floor','No evaporator load given, so this flow is a floor: actual flow is at least this.']);
+ if(!F.some(x=>x[0]!=='g')&&o.gpm!=null&&o.dt!=null)F.push(['g','Looks good','Water side looks reasonable: good rise and approach.']);
+ o.flags=F;o.worst=F.some(x=>x[0]==='r')?'r':F.some(x=>x[0]==='a')?'a':F.length?F[0][0]:'n';
+ return o}
+
+function readForm(){const d={method};for(const k of FIELDS)d[k]=$(k).value;return d}
+function renderOut(){
+ const d=readForm(),o=calc(d);
+ $('oG').innerHTML=(o.gpm==null?'—':(o.floor?'≥ ':'')+o.gpm.toFixed(2))+' <small>gpm</small>';
+ const G=[['Water',[['Water rise ΔT',o.dt,v=>f1(v)+' °F','rise'],['Approach',o.app,v=>f1(v)+' °F','app'],['Heat to water',o.thr,v=>f0(v)+' BTU/h','thr'],['Water ΔP',o.wdp,v=>f1(v)+' psi','wdp'],['Valve full open',o.fullGpm,v=>v.toFixed(2)+' gpm'+(o.hr?' ('+o.hr.toFixed(1)+'×)':''),'full'],[o.fouled?'Flow at target, cleaned':'Flow at target',o.newGpm,v=>v.toFixed(2)+' gpm','tflow'],[o.fouled?'Could save, cleaned':'Could save',o.save,v=>v.toFixed(2)+' gpm','save']]],
+  ['Refrigerant',[['SCT',o.sct,v=>f1(v)+' °F','sct'],['Bubble / dew',d.ref==='R-407C'&&o.bub!=null?o.bub:null,()=>f0(o.bub)+' / '+f0(o.dew)+' °F','glide'],['Subcooling',o.sc,v=>f1(v)+' °F','sc'],['Suction SST',o.sst,v=>f1(v)+' °F','sst'],['Superheat',o.sh,v=>f1(v)+' °F','sh'],['Compression ratio',o.cr,v=>v.toFixed(1),'cr'],['Standing vs sat.',o.nc,v=>(v>=0?'+':'')+f1(v)+' psi','nc']]],
+  ['Evaporator',[['Evap temp',o.est,v=>f1(v)+' °F','est'],['Coil TD',o.td,v=>f1(v)+' °F','td'],['Air dew point',o.adp,v=>f1(v)+' °F'+(o.est!=null?(o.est<v?(o.est<32?', frosting':', coil wet'):', coil dry'):''),'adp']]],
+  ['Compressor',[['Average amps',o.amps,v=>f1(v)+' A','amps'],['Phase imbalance',o.imb,v=>v.toFixed(1)+'%','imb'],['Amps vs RLA',o.pctRla,v=>v.toFixed(0)+'%','rla'],['Compressor heat',o.compBtu,v=>f0(v)+' BTU/h','cheat'],['Share of water heat',o.share,v=>v.toFixed(0)+'%','share']]]];
+ const html=G.map(([h,rows])=>{const r=rows.filter(x=>x[1]!=null);return r.length?`<div class="grp"><h3>${h}</h3><div class="rd">${r.map(([k,v,fm,t])=>`<div><span>${esc(k)}${t?IB(t):''}</span><b>${esc(fm(v))}</b></div>`).join('')}</div></div>`:''}).join('');
+ $('oRd').innerHTML=html||'<p class="mut small" style="margin:12px 0">Enter head pressure, water temps and flow to see results.</p>';
+ $('oFl').innerHTML=o.flags.map(([c,h,t])=>`<div class="flag ${c}"><b>${esc(h)}</b><span>${esc(t)}</span></div>`).join('')+`<div class="flag ${o.comp.s}"><b>Compressor: ${esc(o.comp.k)}${IB('comp')}</b><span>${esc(o.comp.t)}</span></div>`;
+}
+
+const SC={r:'var(--red)',a:'var(--amb)',g:'var(--grn)',n:'var(--mut)'};
+const fdt=t=>t?new Date(t).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'—';
+const uidOf=t=>t.uid||slug(t.unit||'');
+function latest(){const m=new Map();for(const t of tests){const k=uidOf(t),p=m.get(k);if(!p||(t.t||0)>(p.t||0))m.set(k,t)}return [...m.values()]}
+const findTxt=o=>(o.flags.filter(f=>f[0]!=='g').map(f=>f[1]).join(' · '))||(o.flags[0]?o.flags[0][1]:'');
+let showAll=false,ovRows=[],openH=new Set();
+
+function renderAll(){
+ const rows=latest().map(u=>({u,o:calc(u)})).sort((a,b)=>(b.o.gpm||0)-(a.o.gpm||0));
+ const tot=rows.reduce((s,r)=>s+(r.o.gpm||0),0),sav=rows.reduce((s,r)=>s+(r.o.save||0),0);
+ const well=num(cfg.well);
+ $('mTot').textContent=tot.toFixed(1)+' gpm';$('mTotL').textContent='Logged draw, '+rows.length+' unit'+(rows.length===1?'':'s');
+ $('mWell').textContent=well?well.toFixed(1)+' gpm':'—';$('mSave').textContent=sav.toFixed(1)+' gpm';
+ const scale=Math.max(well||0,tot)||1;
+ $('bar').innerHTML=rows.filter(r=>r.o.gpm).map(r=>`<i title="${esc(r.u.unit)}: ${r.o.gpm.toFixed(2)} gpm" style="width:${r.o.gpm/scale*100}%;background:${SC[r.o.worst]}"></i>`).join('')+(well&&tot>well?`<span class="over">${(tot-well).toFixed(1)} gpm over supply</span>`:'');
+ const top=rows.filter(r=>r.o.gpm).slice(0,7);
+ $('legend').innerHTML=top.map(r=>`<span><em style="background:${SC[r.o.worst]}"></em>${esc(r.u.unit)} <b>${r.o.gpm.toFixed(1)}</b></span>`).join('')+(rows.length>7?`<span>+${rows.length-7} more</span>`:'')+(well&&tot<=well&&rows.length?`<span>${(well-tot).toFixed(1)} gpm unlogged or spare</span>`:'');
+ renderOverview();renderOut()}
+
+function renderOverview(){
+ const lat=latest().map(u=>({u,o:calc(u)}));
+ const cnt=k=>lat.filter(r=>r.o.worst===k).length;
+ const tot=lat.reduce((s,r)=>s+(r.o.gpm||0),0),sav=lat.reduce((s,r)=>s+(r.o.save||0),0);
+ const ro=lat.filter(r=>r.o.comp.k==='Ruled out').length,su=lat.filter(r=>r.o.comp.k==='Suspect').length;
+ $('sum').innerHTML=[[lat.length+' units',tests.length+' test'+(tests.length===1?'':'s')+' saved'],[tot.toFixed(1)+' gpm','Total flow, latest tests'],[sav.toFixed(1)+' gpm','Could save at target'],[`<em class="c" style="color:var(--red)">${cnt('r')}</em> · <em class="c" style="color:var(--amb)">${cnt('a')}</em> · <em class="c" style="color:var(--grn)">${cnt('g')}</em>`,'Problem · watch · good'],[ro+' of '+lat.length,'Compressors ruled out'+(su?', '+su+' suspect':'')]].map(([b,t])=>`<div><b>${b}</b><span>${esc(t)}</span></div>`).join('');
+ let rows=(showAll?tests:latest()).map(u=>({u,o:calc(u)}));
+ const f=$('oFilt').value,q=$('oFind').value.trim().toLowerCase();
+ if(f==='ok')rows=rows.filter(r=>r.o.worst==='g');else if(f==='cs')rows=rows.filter(r=>r.o.comp.k==='Suspect');else if(f)rows=rows.filter(r=>r.o.worst===f);
+ if(q)rows=rows.filter(r=>(r.u.unit||'').toLowerCase().includes(q));
+ const k=$('oSort').value,v=r=>k==='gpm'?-(r.o.gpm??-1):k==='save'?-(r.o.save??-1):k==='dt'?(r.o.dt??1e9):k==='app'?-(r.o.app??-1):k==='t'?-(r.u.t||0):0;
+ rows.sort((a,b)=>k==='unit'?(a.u.unit||'').localeCompare(b.u.unit||'',undefined,{numeric:true})||(b.u.t||0)-(a.u.t||0):v(a)-v(b));
+ ovRows=rows;
+ // flow bars
+ const mx=Math.max(1,...rows.map(r=>r.o.gpm||0));
+ $('fbars').innerHTML=rows.filter(r=>r.o.gpm).map(r=>{const need=r.o.save!=null?r.o.gpm-r.o.save:r.o.gpm,extra=r.o.gpm-need;
+  const nm=r.u.unit||'',sn=innerWidth<600&&nm.length>14?nm.slice(0,6)+'…'+nm.slice(-7):nm;
+  return `<div class="nm" title="${esc(nm)}">${esc(sn)}${showAll?`<span class="small mut"> · ${esc(fdt(r.u.t))}</span>`:''}</div><div class="tr"><i style="width:${need/mx*100}%;background:${SC[r.o.worst]}"></i><i style="width:${extra/mx*100}%;background:${SC[r.o.worst]}"></i></div><div class="v">${r.o.gpm.toFixed(1)}</div>`}).join('')||'<div class="mut small" style="grid-column:1/-1">No saved tests match.</div>';
+ // table
+ const byU=new Map();for(const t of tests){const k=uidOf(t);byU.set(k,(byU.get(k)||[]).concat(t))}
+ const cells=(u,o)=>`<td>${esc(fdt(u.t))}</td><td class="n">${esc(u.airT||'—')}</td><td class="n"><b>${o.gpm==null?'—':(o.floor?'≥':'')+o.gpm.toFixed(2)}</b></td><td class="n">${f1(o.dt)}</td><td class="n">${f1(o.app)}</td><td class="n">${f1(o.sct)}</td><td class="n">${f1(o.sc)}</td><td class="n">${f1(o.sh)}</td><td class="n">${o.cr==null?'—':o.cr.toFixed(1)}</td><td class="n">${f1(o.wdp)}</td><td class="n">${o.hr==null?'—':o.hr.toFixed(1)+'×'}</td><td class="n">${o.pctRla==null?'—':o.pctRla.toFixed(0)+'%'}</td><td class="n">${o.imb==null?'—':o.imb.toFixed(1)+'%'}</td><td class="n">${o.save==null?'—':o.save.toFixed(2)}</td><td><span style="color:${SC[o.comp.s]};font-weight:600">${esc(o.comp.k)}</span></td><td class="fd"><span class="dot" style="background:${SC[o.worst]}"></span>${esc(findTxt(o))}</td><td class="acts2"><button type="button" class="ghost" data-ed="${esc(u.id)}">Edit</button><button type="button" class="ghost" data-del="${esc(u.id)}">Delete</button></td>`;
+ $('ovb').innerHTML=rows.length?rows.map(({u,o})=>{const k=uidOf(u),all=(byU.get(k)||[]).slice().sort((a,b)=>(b.t||0)-(a.t||0)),n=all.length,open=!showAll&&openH.has(k);
+  let h=`<tr><td><b>${esc(u.unit)}</b><div class="small mut">${esc(u.ref)}${!showAll&&n>1?` · <button type="button" class="lnk small" data-h="${esc(k)}">${open?'Hide':'Show'} ${n} tests</button>`:''}</div></td>${cells(u,o)}</tr>`;
+  if(open)h+=all.slice(1).map(t=>`<tr class="hist"><td class="mut">earlier</td>${cells(t,calc(t))}</tr>`).join('');
+  return h}).join(''):'<tr><td colspan="18" class="mut">No saved tests match.</td></tr>';
+ drawMap()}
+
+const mapEl=$('map');
+function drawMap(){
+ const W=mapEl.clientWidth,H=mapEl.clientHeight;if(!W||!H)return;
+ const narrow=W<520,L=narrow?34:46,R=12,T=12,B=narrow?36:42,pw=W-L-R,ph=H-T-B;
+ const XM=50,YM=40,RX=15,RY=12;
+ const x=v=>L+Math.max(0,Math.min(XM,v))/XM*pw,y=v=>T+ph-Math.max(0,Math.min(YM,v))/YM*ph;
+ const css=getComputedStyle(document.documentElement),c=n=>css.getPropertyValue(n).trim();
+ const zone=(x0,y0,x1,y1,fill,label,ax,ay,anc)=>`<rect x="${x(x0)}" y="${y(y1)}" width="${x(x1)-x(x0)}" height="${y(y0)-y(y1)}" fill="${fill}" opacity=".07"/><text x="${ax}" y="${ay}" text-anchor="${anc}" font-size="${narrow?12:13}" font-weight="600" fill="${fill}">${label}</text>`;
+ let g='';
+ g+=zone(RX,0,XM,RY,c('--grn'),'Good',x(XM)-6,y(0)-8,'end');
+ g+=zone(0,RY,RX,YM,c('--red'),'Too much water',x(0)+6,y(YM)+16,'start');
+ g+=zone(0,0,RX,RY,c('--amb'),'Head too low',x(0)+6,y(0)-8,'start');
+ g+=zone(RX,RY,XM,YM,c('--amb'),'Fouled / charge',x(XM)-6,y(YM)+16,'end');
+ for(const v of [0,10,20,30,40,50])if(!narrow||v%20===0||v===50)g+=`<text x="${x(v)}" y="${H-B+16}" text-anchor="middle" font-size="12" fill="${c('--mut')}">${v}</text>`;
+ for(const v of [0,10,20,30,40])g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="${c('--line')}"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" font-size="12" fill="${c('--mut')}">${v}</text>`;
+ g+=`<text x="${L+pw/2}" y="${H-6}" text-anchor="middle" font-size="12" fill="${c('--mut')}">Water rise, °F</text>`;
+ g+=`<text transform="translate(12 ${T+ph/2}) rotate(-90)" text-anchor="middle" font-size="12" fill="${c('--mut')}">Approach, °F</text>`;
+ const pts=ovRows.filter(p=>p.o.dt!=null&&p.o.app!=null);
+ const gmax=Math.max(1,...pts.map(p=>p.o.gpm||0));
+ const col={r:c('--red'),a:c('--amb'),g:c('--grn'),n:c('--mut')};
+ for(const p of pts){const cx=x(p.o.dt),cy=y(p.o.app),r=5+Math.sqrt((p.o.gpm||0)/gmax)*(narrow?9:13);
+  const right=cx<L+pw*0.7,mx=narrow?14:24,nm=p.u.unit,name=nm.length>mx?nm.slice(0,Math.ceil(mx/2)-1)+'…'+nm.slice(-Math.floor(mx/2)):nm;
+  g+=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="${col[p.o.worst]}" fill-opacity=".85" stroke="${c('--bg')}" stroke-width="2"/>`;
+  g+=`<text x="${right?cx+r+4:cx-r-4}" y="${cy+4}" text-anchor="${right?'start':'end'}" font-size="12" font-weight="600" fill="${c('--ink')}" paint-order="stroke" stroke="${c('--bg')}" stroke-width="3">${esc(name)}</text>`}
+ if(!pts.length)g+=`<text x="${L+pw/2}" y="${T+ph/2}" text-anchor="middle" font-size="14" fill="${c('--mut')}">${narrow?'Saved units show here':'Units appear here once saved with water temps and head pressure'}</text>`;
+ mapEl.innerHTML=g}
+const mapRO=new ResizeObserver(drawMap);mapRO.observe(mapEl);
+
+function setMethod(m){method=m;document.querySelectorAll('[data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
+ document.querySelectorAll('[data-p]').forEach(p=>p.classList.toggle('hide',p.dataset.p!==m))}
+const slug=s=>s.trim().toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,80)||'unit';
+
+function local(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'null');localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}}
+
+let editing=null;
+function setSaveLabel(){$('save').textContent=editing?'Update this test':'Save test';$('clr').textContent=editing?'Start new test':'Clear form'}
+// offline-first: every change lands on the phone first, then syncs
+let outbox=local('cwc-outbox')||{},dels=local('cwc-dels')||[],docsCache=local('cwc-cache')||[],flushing=false,lastSync=local('cwc-lastsync');
+const saveOut=()=>{local('cwc-outbox',outbox);local('cwc-dels',dels)};
+function merge(){const del=new Set(dels),m=new Map();for(const d of docsCache)if(!del.has(d.id))m.set(d.id,d);for(const id in outbox)if(!del.has(id))m.set(id,outbox[id]);tests=[...m.values()]}
+const pendingN=()=>Object.keys(outbox).length+dels.length;
+function syncStatus(){const n=pendingN(),off=navigator.onLine===false;
+ $('sync').textContent=n?n+' change'+(n>1?'s':'')+' saved on this phone, waiting to sync'+(off?' (offline)':''):!db?'Saving on this phone only':off?'Offline · all earlier tests synced':'All tests synced'+(lastSync?' · '+fdt(lastSync):'');
+ const m=Object.keys(sbPend).length;if(mcp&&(m||sbNote))$('sync').textContent+=' · '+(sbNote||m+' waiting for Supabase');
+ $('sync').classList.toggle('warn',!!n||!!sbNote)}
+const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r({code:'timeout'}),ms))]);
+async function flush(){if(flushing||!db||!canWrite||!pendingN())return syncStatus();flushing=true;
+ try{for(const id of Object.keys(outbox)){const rec=outbox[id];await withTimeout(db.collection('tests').doc(id).set(rec),10000);
+   if(outbox[id]===rec){delete outbox[id];docsCache=docsCache.filter(d=>d.id!==id).concat(rec)}saveOut()}
+  for(const id of [...dels]){await withTimeout(db.collection('tests').doc(id).delete(),10000);dels=dels.filter(x=>x!==id);saveOut()}
+  lastSync=Date.now();local('cwc-lastsync',lastSync);local('cwc-cache',docsCache)}
+ catch(e){}finally{flushing=false;syncStatus()}}
+addEventListener('online',()=>{flush();flushSb()});addEventListener('offline',syncStatus);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)flush()});
+setInterval(()=>{if(pendingN())flush();if(Object.keys(sbPend).length&&!sbNote.includes('allowed'))flushSb()},30000);
+
+// Supabase mirror: every saved test is upserted into public.condenser_tests through the viewer's Supabase connector
+const SB_PROJ='ihctnwgpcnjbjsxcvgyg';
+let mcp=null,sbPend=local('cwc-sb')||{},sbBusy=false,sbNote='';
+const saveSb=()=>local('cwc-sb',sbPend);
+const sqlLit=v=>{if(v==null||v==='')return 'null';if(typeof v==='number')return Number.isFinite(v)?String(v):'null';const s=String(v);let tag;do{tag='q'+Math.random().toString(36).slice(2,8)}while(s.includes(tag));return '$'+tag+'$'+s+'$'+tag+'$'};
+const rn=v=>{const x=typeof v==='number'?v:num(v);return x==null||!Number.isFinite(x)?null:Math.round(x*1000)/1000};
+function upsertSql(u){const o=calc(u);
+ const row={id:u.id,unit:u.unit,tested_at:u.t?new Date(u.t).toISOString():null,refrigerant:u.ref,air_in_f:rn(u.airT),air_rh:rn(u.airRH),head_psig:rn(u.psig),sct_f:rn(o.sct),water_in_f:rn(u.ewt),water_out_f:rn(u.lwt),rise_f:rn(o.dt),gpm:rn(o.gpm),approach_f:rn(o.app),heat_btuh:rn(o.thr),could_save_gpm:rn(o.save),subcool_f:rn(o.sc),suction_psig:rn(u.sucP),superheat_f:rn(o.sh),comp_ratio:rn(o.cr),water_dp_psi:rn(o.wdp),full_open_gpm:rn(o.fullGpm),headroom_x:rn(o.hr),avg_amps:rn(o.amps),imbalance_pct:rn(o.imb),pct_rla:rn(o.pctRla),compressor:o.comp.k,findings:o.flags.map(f=>f[1]).join('; '),notes:u.notes||null};
+ const c=Object.keys(row);
+ return `insert into public.condenser_tests (${c.join(',')},raw,deleted,updated_at) values (${c.map(k=>sqlLit(row[k])).join(',')},${sqlLit(JSON.stringify(u))}::jsonb,false,now()) on conflict (id) do update set ${c.filter(k=>k!=='id').map(k=>k+'=excluded.'+k).join(',')},raw=excluded.raw,deleted=false,updated_at=now();`}
+const sbQueue=(id,what)=>{sbPend[id]=what;saveSb()};
+async function flushSb(){if(sbBusy||!mcp)return syncStatus();const ids=Object.keys(sbPend);if(!ids.length){sbNote='';return syncStatus()}
+ sbBusy=true;
+ try{for(const id of ids){const what=sbPend[id];let q;
+   if(what==='del')q=`update public.condenser_tests set deleted=true,updated_at=now() where id=${sqlLit(id)};`;
+   else{const u=tests.find(x=>x.id===id);if(!u){delete sbPend[id];saveSb();continue}q=upsertSql(u)}
+   await mcp.callTool('Supabase','execute_sql',{project_id:SB_PROJ,query:q},{cache:false});
+   if(sbPend[id]===what)delete sbPend[id];saveSb()}
+  sbNote=''}
+ catch(e){const c=e&&e.code;sbNote=c==='needs_reauth'?'Supabase needs reconnecting in Settings → Connectors':c==='server_not_connected'?'Supabase connector not connected':c==='not_in_manifest'||c==='approval_required'?'Supabase not allowed yet: tap Send to Supabase':c==='tool_error'?'Supabase refused a row':'Supabase not reachable'}
+ finally{sbBusy=false;syncStatus()}}
+async function save(){
+ const d=readForm();if(!d.unit.trim()){$('saveMsg').textContent='Give the unit an ID first.';$('unit').focus();return}
+ const uid=slug(d.unit),now=Date.now(),old=editing&&tests.find(x=>x.id===editing);
+ const rec=old?{...d,id:old.id,uid,t:old.t,edited:now}:{...d,id:uid+'~'+now,uid,t:now};
+ outbox[rec.id]=rec;dels=dels.filter(x=>x!==rec.id);saveOut();sbQueue(rec.id,'up');merge();editing=rec.id;setSaveLabel();renderAll();local('cwc-draft',null);
+ const n=tests.filter(x=>uidOf(x)===uid).length,what=(old?'Updated test for ':'Saved test for ')+d.unit+' ('+n+' on this unit)';
+ $('saveMsg').textContent=what+'. Saved on this phone.';syncStatus();
+ await flush();flushSb();$('saveMsg').textContent=what+(outbox[rec.id]?'. Saved on this phone; it will sync when you\'re back online.':'. Saved and synced.')}
+
+function fill(u){for(const k of FIELDS)$(k).value=u[k]??'';setMethod(u.method||'meter');editing=u.id;setSaveLabel();renderOut();
+ $('saveMsg').textContent='Editing the test from '+fdt(u.t)+'.';location.hash='#log';setTimeout(()=>$('unit').scrollIntoView({block:'center'}),50)}
+function clearForm(){const keep=$('ref').value;$('f').reset();$('ref').value=keep;$('gal').value=5;editing=null;setSaveLabel();local('cwc-draft',null);renderOut();$('saveMsg').textContent=''}
+
+let cfgT=null;function cfgChanged(){cfg={well:$('well').value,tSct:$('tSct').value,tApp:$('tApp').value};renderAll();
+ clearTimeout(cfgT);cfgT=setTimeout(async()=>{local('cwc-cfg',cfg);if(db&&canWrite){try{await db.doc('config/loop').set(cfg)}catch(e){}}},900)}
+
+function route(){const ov=location.hash==='#overview';$('vLog').hidden=ov;$('vNotes').hidden=ov;$('vOv').hidden=!ov;
+ $('tLog').toggleAttribute('aria-current',!ov);$('tOv').toggleAttribute('aria-current',ov);if(ov){$('tOv').setAttribute('aria-current','page');renderOverview()}else $('tLog').setAttribute('aria-current','page');hideTip()}
+addEventListener('hashchange',route);
+
+const tipEl=$('tip');let tipBtn=null;
+function hideTip(){tipEl.hidden=true;if(tipBtn)tipBtn.setAttribute('aria-expanded','false');tipBtn=null}
+document.addEventListener('click',e=>{const b=e.target.closest('.i');
+ if(!b){if(!tipEl.contains(e.target))hideTip();return}
+ e.preventDefault();e.stopPropagation();
+ if(tipBtn===b){hideTip();return}
+ hideTip();tipBtn=b;b.setAttribute('aria-expanded','true');tipEl.textContent=TIPS[b.dataset.tip]||'';tipEl.hidden=false;
+ const r=b.getBoundingClientRect(),w=tipEl.offsetWidth,vw=document.documentElement.clientWidth;
+ let left=r.left+r.width/2-w/2;left=Math.max(12,Math.min(left,vw-w-12));
+ let top=r.bottom+8;if(top+tipEl.offsetHeight>innerHeight-8&&r.top-tipEl.offsetHeight-8>0)top=r.top-tipEl.offsetHeight-8;
+ tipEl.style.left=left+scrollX+'px';tipEl.style.top=top+scrollY+'px'},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')hideTip()});
+addEventListener('resize',hideTip);
+let draftT=null;
+$('f').addEventListener('input',()=>{renderOut();clearTimeout(draftT);draftT=setTimeout(()=>local('cwc-draft',readForm()),500)});
+document.querySelectorAll('[data-m]').forEach(b=>b.addEventListener('click',()=>{setMethod(b.dataset.m);renderOut()}));
+['well','tSct','tApp'].forEach(k=>$(k).addEventListener('input',cfgChanged));
+$('save').addEventListener('click',save);$('clr').addEventListener('click',clearForm);
+document.querySelectorAll('[data-show]').forEach(b=>b.addEventListener('click',()=>{showAll=b.dataset.show==='all';document.querySelectorAll('[data-show]').forEach(x=>x.classList.toggle('on',x===b));renderOverview()}));
+['oSort','oFilt'].forEach(k=>$(k).addEventListener('change',renderOverview));$('oFind').addEventListener('input',renderOverview);
+$('ovb').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||b.classList.contains('i'))return;
+ if(b.dataset.h){const k=b.dataset.h;openH.has(k)?openH.delete(k):openH.add(k);renderOverview();return}
+ if(b.dataset.ed){const u=tests.find(x=>x.id===b.dataset.ed);if(u)fill(u);return}
+ if(b.dataset.del){if(b.dataset.armed!=='1'){b.dataset.armed='1';b.textContent='Tap again';setTimeout(()=>{b.dataset.armed='';b.textContent='Delete'},3000);return}
+  const id=b.dataset.del,synced=docsCache.some(x=>x.id===id);delete outbox[id];if(synced&&!dels.includes(id))dels.push(id);saveOut();sbQueue(id,'del');merge();
+  if(editing===id){editing=null;setSaveLabel()}renderAll();flush();flushSb()}});
+$('sbSend').addEventListener('click',async()=>{if(!mcp){$('copyMsg').textContent='Supabase isn\'t available in this view.';return}for(const t of tests)if(!sbPend[t.id])sbPend[t.id]='up';saveSb();$('copyMsg').textContent='Sending '+Object.keys(sbPend).length+' to Supabase…';await flushSb();$('copyMsg').textContent=sbNote||'All tests are in Supabase (condenser_tests).'});
+$('copy').addEventListener('click',async()=>{
+ const h=['unit','tested','refrigerant','air_in_F','air_rh','psig','sct_F','water_in_F','water_out_F','dT_F','gpm','approach_F','heat_btuh','save_gpm','evap_psig','evap_F','coil_td_F','suction_psig','superheat_F','comp_ratio','water_dP_psi','full_open_gpm','headroom_x','avg_amps','imbalance_pct','subcooling_F','amps_pct_rla','compressor','findings','notes'];
+ const q=v=>{v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+ const lines=[h.join(',')].concat(ovRows.map(({u,o})=>[u.unit,u.t?new Date(u.t).toLocaleString():'',u.ref,u.airT,u.airRH,u.psig,o.sct?.toFixed(1),u.ewt,u.lwt,o.dt?.toFixed(1),o.gpm?.toFixed(2),o.app?.toFixed(1),o.thr?.toFixed(0),o.save?.toFixed(2),u.evP,o.est?.toFixed(1),o.td?.toFixed(1),u.sucP,o.sh?.toFixed(1),o.cr?.toFixed(1),o.wdp?.toFixed(1),o.fullGpm?.toFixed(2),o.hr?.toFixed(1),o.amps?.toFixed(1),o.imb?.toFixed(1),o.sc?.toFixed(1),o.pctRla?.toFixed(0),o.comp.k,o.flags.map(f=>f[1]).join('; '),u.notes].map(q).join(',')));
+ try{await navigator.clipboard.writeText(lines.join('\n'));$('copyMsg').textContent='Copied '+ovRows.length+' rows, as shown.'}catch(e){$('copyMsg').textContent='Copy was blocked here.'}});
+
+const dr=local('cwc-draft');if(dr){for(const k of FIELDS)if(dr[k]!=null)$(k).value=dr[k];setMethod(dr.method||'meter')}
+const lc=local('cwc-cfg');if(lc){cfg=lc;$('well').value=lc.well??'';$('tSct').value=lc.tSct??95;$('tApp').value=lc.tApp??8}
+for(const u of (local('cwc-tests')||[]).concat((local('cwc-units')||[]).map(u=>({...u,uid:slug(u.unit||''),id:slug(u.unit||'')+'~'+(u.t||0)})))){const c={...u};delete c._local;outbox[c.id]=c}
+local('cwc-tests',null);local('cwc-units',null);saveOut();merge();
+setSaveLabel();renderAll();route();syncStatus();
+
+(async()=>{try{mcp=window.claude?await window.claude.use('mcp'):null}catch(e){mcp=null}
+ if(mcp){if(!local('cwc-sb-init')){for(const t of tests)if(!sbPend[t.id])sbPend[t.id]='up';saveSb();local('cwc-sb-init',1)}syncStatus()}})();
+(async()=>{
+ const sync=$('sync');
+ try{
+  db=window.claude?await window.claude.use('db'):null;
+  if(!db){syncStatus();return}
+  try{const user=await window.claude.use('user');if(user&&user.can){const w=await user.can('data.write');if(w===false)canWrite=false}}catch(e){}
+  syncStatus();
+  db.collection('tests').onSnapshot(s=>{docsCache=s.docs.map(x=>({...x.data(),id:x.id}));
+   if(!s.metadata.fromCache){local('cwc-cache',docsCache);lastSync=Date.now();local('cwc-lastsync',lastSync)}
+   merge();renderAll();if(!s.metadata.fromCache)flush();else syncStatus()},e=>{db=null;syncStatus()});
+  db.doc('config/loop').onSnapshot(s=>{if(s.exists){const c=s.data();if(document.activeElement&&['well','tSct','tApp'].includes(document.activeElement.id))return;cfg={...cfg,...c};$('well').value=c.well??'';$('tSct').value=c.tSct??95;$('tApp').value=c.tApp??8;renderAll()}},()=>{});
+ }catch(e){db=null;syncStatus()}
+})();
+}
+</script>
+<script>
+try{if('serviceWorker' in navigator&&/github\.io$/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+</script>
+</body></html>
