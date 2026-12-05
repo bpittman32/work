@@ -89,7 +89,7 @@ button.on,button.pri{background:var(--co);border-color:var(--co);color:#fff}
 .grp h3{font:600 12px Inter,sans-serif;color:var(--mut);margin:14px 0 2px;letter-spacing:.02em}
 .rd{margin:0!important}
 .out{background:var(--bg)!important}
-.acts2{white-space:nowrap}.ghost{min-height:34px;padding:4px 10px;font-size:13px;border-color:transparent;color:var(--co2);background:transparent}.ghost:hover{border-color:var(--line)}
+.acts2{white-space:nowrap}.ghost{min-height:34px;padding:4px 10px;font-size:13px;border-color:transparent;color:var(--co2);background:transparent}.ghost:hover{border-color:var(--line)}.ghost.dz{color:var(--red)}
 .flag.r{border-color:var(--red)}.flag.a{border-color:var(--amb)}.flag.g{border-color:var(--grn)}.flag.n{border-color:var(--mut)}
 .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 @media(max-width:600px){.rd{grid-template-columns:1fr}}
@@ -438,7 +438,7 @@ function renderOverview(){
  const cnt=k=>lat.filter(r=>r.o.worst===k).length;
  const tot=lat.reduce((s,r)=>s+(r.o.gpm||0),0),sav=lat.reduce((s,r)=>s+(r.o.save||0),0);
  const ro=lat.filter(r=>r.o.comp.k==='Ruled out').length,su=lat.filter(r=>r.o.comp.k==='Suspect').length;
- $('sum').innerHTML=[[lat.length+' units',tests.length+' test'+(tests.length===1?'':'s')+' saved'],[tot.toFixed(1)+' gpm','Total flow, latest tests'],[sav.toFixed(1)+' gpm','Could save at target'],[`<em class="c" style="color:var(--red)">${cnt('r')}</em> · <em class="c" style="color:var(--amb)">${cnt('a')}</em> · <em class="c" style="color:var(--grn)">${cnt('g')}</em>`,'Problem · watch · good'],[ro+' of '+lat.length,'Compressors ruled out'+(su?', '+su+' suspect':'')]].map(([b,t])=>`<div><b>${b}</b><span>${esc(t)}</span></div>`).join('');
+ $('sum').innerHTML=[[lat.length+(lat.length===1?' unit':' units'),tests.length+' test'+(tests.length===1?'':'s')+' saved'],[tot.toFixed(1)+' gpm','Total flow, latest tests'],[sav.toFixed(1)+' gpm','Could save at target'],[`<em class="c" style="color:var(--red)">${cnt('r')}</em> · <em class="c" style="color:var(--amb)">${cnt('a')}</em> · <em class="c" style="color:var(--grn)">${cnt('g')}</em>`,'Problem · watch · good'],[ro+' of '+lat.length,'Compressors ruled out'+(su?', '+su+' suspect':'')]].map(([b,t])=>`<div><b>${b}</b><span>${esc(t)}</span></div>`).join('');
  let rows=(showAll?tests:latest()).map(u=>({u,o:calc(u)}));
  const f=$('oFilt').value,q=$('oFind').value.trim().toLowerCase();
  if(f==='ok')rows=rows.filter(r=>r.o.worst==='g');else if(f==='cs')rows=rows.filter(r=>r.o.comp.k==='Suspect');else if(f)rows=rows.filter(r=>r.o.worst===f);
@@ -447,7 +447,7 @@ function renderOverview(){
  rows.sort((a,b)=>k==='unit'?(a.u.unit||'').localeCompare(b.u.unit||'',undefined,{numeric:true})||(b.u.t||0)-(a.u.t||0):v(a)-v(b));
  ovRows=rows;
  // charts show the ticked rows, or every listed row when nothing is ticked
- for(const id of [...sel])if(!tests.some(t=>t.id===id))sel.delete(id);
+ {let ch=false;for(const id of [...sel])if(!tests.some(t=>t.id===id)){sel.delete(id);ch=true}if(ch)local('cwc-sel',[...sel])}
  chartRows=sel.size?tests.filter(t=>sel.has(t.id)).map(u=>({u,o:calc(u)})).sort((a,b)=>{const i=rows.findIndex(r=>r.u.id===a.u.id),j=rows.findIndex(r=>r.u.id===b.u.id);return (i<0?1e9:i)-(j<0?1e9:j)}):rows;
  const cu=new Map();for(const r of chartRows){const k=uidOf(r.u);cu.set(k,(cu.get(k)||0)+1)}
  chartRows.forEach(r=>r.dup=cu.get(uidOf(r.u))>1);
@@ -461,7 +461,10 @@ function renderOverview(){
   return `<div class="nm" title="${esc(nm)}: ${esc(statusWord[r.o.worst])}">${icon(r.o.worst)}${esc(sn)}${r.dup||showAll?`<span class="dt">${esc(new Date(r.u.t).toLocaleDateString([],{month:'numeric',day:'numeric'}))}</span>`:''}</div><div class="tr" style="--sc:${SV[r.o.worst]}"><i style="width:${need/mx*100}%;background:var(--sc)"></i>${extra>0.005?`<i style="width:calc(${extra/mx*100}% - 2px)"></i>`:''}</div><div class="v">${r.o.gpm.toFixed(1)}</div>`}).join('')||`<div class="mut small" style="grid-column:1/-1">No saved tests match.</div>`;
  // table
  const byU=new Map();for(const t of tests){const k=uidOf(t);byU.set(k,(byU.get(k)||[]).concat(t))}
- const cells=(u,o)=>`<td>${esc(fdt(u.t))}</td><td class="n">${esc(u.airT||'—')}</td><td class="n"><b>${o.gpm==null?'—':(o.floor?'≥':'')+o.gpm.toFixed(2)}</b></td><td class="n">${f1(o.dt)}</td><td class="n">${f1(o.app)}</td><td class="n">${f1(o.sct)}</td><td class="n">${f1(o.sc)}</td><td class="n">${f1(o.sh)}</td><td class="n">${o.cr==null?'—':o.cr.toFixed(1)}</td><td class="n">${f1(o.wdp)}</td><td class="n">${o.hr==null?'—':o.hr.toFixed(1)+'×'}</td><td class="n">${o.pctRla==null?'—':o.pctRla.toFixed(0)+'%'}</td><td class="n">${o.imb==null?'—':o.imb.toFixed(1)+'%'}</td><td class="n">${o.save==null?'—':o.save.toFixed(2)}</td><td><span style="color:${SC[o.comp.s]};font-weight:600">${esc(o.comp.k)}</span></td><td class="fd"><span class="dot" style="background:${SC[o.worst]}"></span>${esc(findTxt(o))}</td><td class="acts2"><button type="button" class="ghost" data-ed="${esc(u.id)}">Edit</button><button type="button" class="ghost" data-del="${esc(u.id)}">Delete</button></td>`;
+ const acts=u=>{const n=tests.filter(t=>uidOf(t)===uidOf(u)).length;
+  if(delAsk===u.id)return `<td class="acts2"><span class="small mut">Delete</span><button type="button" class="ghost" data-del="${esc(u.id)}" data-lbl="This test">This test</button><button type="button" class="ghost dz" data-delall="${esc(uidOf(u))}">All ${n} tests</button><button type="button" class="ghost" data-cancel>Cancel</button></td>`;
+  return `<td class="acts2"><button type="button" class="ghost" data-ed="${esc(u.id)}">Edit</button>${n>1&&!showAll?`<button type="button" class="ghost" data-ask="${esc(u.id)}">Delete…</button>`:`<button type="button" class="ghost" data-del="${esc(u.id)}">Delete</button>`}</td>`};
+ const cells=(u,o)=>`<td>${esc(fdt(u.t))}</td><td class="n">${esc(u.airT||'—')}</td><td class="n"><b>${o.gpm==null?'—':(o.floor?'≥':'')+o.gpm.toFixed(2)}</b></td><td class="n">${f1(o.dt)}</td><td class="n">${f1(o.app)}</td><td class="n">${f1(o.sct)}</td><td class="n">${f1(o.sc)}</td><td class="n">${f1(o.sh)}</td><td class="n">${o.cr==null?'—':o.cr.toFixed(1)}</td><td class="n">${f1(o.wdp)}</td><td class="n">${o.hr==null?'—':o.hr.toFixed(1)+'×'}</td><td class="n">${o.pctRla==null?'—':o.pctRla.toFixed(0)+'%'}</td><td class="n">${o.imb==null?'—':o.imb.toFixed(1)+'%'}</td><td class="n">${o.save==null?'—':o.save.toFixed(2)}</td><td><span style="color:${SC[o.comp.s]};font-weight:600">${esc(o.comp.k)}</span></td><td class="fd"><span class="dot" style="background:${SC[o.worst]}"></span>${esc(findTxt(o))}</td>${acts(u)}`;
  $('ovb').innerHTML=rows.length?rows.map(({u,o})=>{const k=uidOf(u),all=(byU.get(k)||[]).slice().sort((a,b)=>(b.t||0)-(a.t||0)),n=all.length,open=!showAll&&openH.has(k);
   let h=`<tr${sel.has(u.id)?' class="on"':''}><td class="ck"><input type="checkbox" data-sel="${esc(u.id)}"${sel.has(u.id)?' checked':''} aria-label="Chart ${esc(u.unit)}"></td><td><b>${esc(u.unit)}</b><div class="small mut">${esc(u.ref)}${!showAll&&n>1?` · <button type="button" class="lnk small" data-h="${esc(k)}">${open?'Hide':'Show'} ${n} tests</button>`:''}</div></td>${cells(u,o)}</tr>`;
   if(open)h+=all.slice(1).map(t=>`<tr class="hist${sel.has(t.id)?' on':''}"><td class="ck"><input type="checkbox" data-sel="${esc(t.id)}"${sel.has(t.id)?' checked':''} aria-label="Chart ${esc(t.unit)} ${esc(fdt(t.t))}"></td><td class="mut">earlier</td>${cells(t,calc(t))}</tr>`).join('');
@@ -519,7 +522,7 @@ function setSaveLabel(){$('save').textContent=editing?'Update this test':'Save t
 //  - inside Claude: its own database, plus Supabase through the Supabase connector
 const SB_PROJ='ihctnwgpcnjbjsxcvgyg',SB_URL='https://ihctnwgpcnjbjsxcvgyg.supabase.co/rest/v1/condenser_tests',SB_KEY='sb_publishable_ZO8hj5a-GLz0RVA9Do9syQ_XALYglUa';
 const STANDALONE=!window.claude;
-let outbox=local('cwc-outbox')||{},dels=local('cwc-dels')||[],docsCache=local('cwc-cache')||[],sbRows=local('cwc-sbrows')||[],flushing=false,lastSync=local('cwc-lastsync');
+let tomb=new Set(local('cwc-tomb')||[]),outbox=local('cwc-outbox')||{},dels=local('cwc-dels')||[],docsCache=local('cwc-cache')||[],sbRows=local('cwc-sbrows')||[],flushing=false,lastSync=local('cwc-lastsync');
 let mcp=null,sbPend=local('cwc-sb')||{},sbBusy=false,sbNote='',pass=local('cwc-pass')||'';
 const saveOut=()=>{local('cwc-outbox',outbox);local('cwc-dels',dels)};
 const saveSb=()=>local('cwc-sb',sbPend);
@@ -528,6 +531,7 @@ function merge(){const gone=new Set(dels),m=new Map();
  for(const d of docsCache)m.set(d.id,d);
  for(const id in outbox)m.set(id,outbox[id]);
  for(const id of gone)if(!outbox[id])m.delete(id);
+ for(const id of tomb)m.delete(id);
  tests=[...m.values()]}
 const pendingN=()=>Object.keys(outbox).length+dels.length+(STANDALONE?0:Object.keys(sbPend).length);
 function syncStatus(){const n=pendingN(),off=navigator.onLine===false,el=$('sync');let t;
@@ -579,7 +583,7 @@ async function flush(){
  if(flushing||!db||!canWrite||!(Object.keys(outbox).length+dels.length))return syncStatus();flushing=true;
  try{for(const id of Object.keys(outbox)){const rec=outbox[id];await withTimeout(db.collection('tests').doc(id).set(rec),10000);
    if(outbox[id]===rec){delete outbox[id];docsCache=docsCache.filter(d=>d.id!==id).concat(rec)}saveOut()}
-  for(const id of [...dels]){await withTimeout(db.collection('tests').doc(id).delete(),10000);dels=dels.filter(x=>x!==id);saveOut()}
+  for(const id of [...dels]){await withTimeout(db.collection('tests').doc(id).delete(),10000);dels=dels.filter(x=>x!==id);docsCache=docsCache.filter(d=>d.id!==id);saveOut()}
   lastSync=Date.now();local('cwc-lastsync',lastSync);local('cwc-cache',docsCache)}
  catch(e){}finally{flushing=false;syncStatus()}}
 
@@ -640,15 +644,22 @@ $('save').addEventListener('click',save);$('clr').addEventListener('click',clear
 document.querySelectorAll('[data-show]').forEach(b=>b.addEventListener('click',()=>{showAll=b.dataset.show==='all';document.querySelectorAll('[data-show]').forEach(x=>x.classList.toggle('on',x===b));renderOverview()}));
 ['oSort','oFilt'].forEach(k=>$(k).addEventListener('change',renderOverview));$('oFind').addEventListener('input',renderOverview);
 const saveSel=()=>local('cwc-sel',[...sel]);
+let delAsk=null;
+function delTests(ids){
+ for(const id of ids){const synced=docsCache.some(x=>x.id===id)||sbRows.some(x=>x.id===id);
+  tomb.add(id);delete outbox[id];if(synced&&!dels.includes(id))dels.push(id);sbQueue(id,'del');sel.delete(id);if(editing===id){editing=null;setSaveLabel()}}
+ local('cwc-tomb',[...tomb]);saveOut();saveSel();merge();renderAll();flush();flushSb()}
 $('ovb').addEventListener('change',e=>{const id=e.target.dataset&&e.target.dataset.sel;if(!id)return;e.target.checked?sel.add(id):sel.delete(id);saveSel();renderOverview()});
 $('selAll').addEventListener('change',e=>{const ids=[...document.querySelectorAll('#ovb [data-sel]')].map(x=>x.dataset.sel);ids.forEach(id=>e.target.checked?sel.add(id):sel.delete(id));saveSel();renderOverview()});
 $('vOv').addEventListener('click',e=>{if(e.target.id==='selClr'){sel.clear();saveSel();renderOverview()}});
 $('ovb').addEventListener('click',async e=>{if(e.target.matches('input'))return;const b=e.target.closest('button');if(!b||b.classList.contains('i'))return;
  if(b.dataset.h){const k=b.dataset.h;openH.has(k)?openH.delete(k):openH.add(k);renderOverview();return}
  if(b.dataset.ed){const u=tests.find(x=>x.id===b.dataset.ed);if(u)fill(u);return}
- if(b.dataset.del){if(b.dataset.armed!=='1'){b.dataset.armed='1';b.textContent='Tap again';setTimeout(()=>{b.dataset.armed='';b.textContent='Delete'},3000);return}
-  const id=b.dataset.del,synced=docsCache.some(x=>x.id===id)||sbRows.some(x=>x.id===id);delete outbox[id];if(synced&&!dels.includes(id))dels.push(id);saveOut();sbQueue(id,'del');merge();
-  if(editing===id){editing=null;setSaveLabel()}renderAll();flush();flushSb()}});
+ if(b.dataset.ask){delAsk=b.dataset.ask;renderOverview();return}
+ if(b.dataset.cancel!==undefined){delAsk=null;renderOverview();return}
+ if(b.dataset.delall){delAsk=null;delTests(tests.filter(t=>uidOf(t)===b.dataset.delall).map(t=>t.id));return}
+ if(b.dataset.del){if(b.dataset.armed!=='1'){b.dataset.armed='1';b.textContent='Tap again';setTimeout(()=>{b.dataset.armed='';b.textContent=b.dataset.lbl||'Delete'},3000);return}
+  delAsk=null;delTests([b.dataset.del])}});
 $('sbSend').addEventListener('click',async()=>{if(STANDALONE){$('copyMsg').textContent='Syncing…';await flush();await pull();$('copyMsg').textContent=sbNote||'Synced with the database.';return}if(!mcp){$('copyMsg').textContent='Supabase isn\'t available in this view.';return}for(const t of tests)if(!sbPend[t.id])sbPend[t.id]='up';saveSb();$('copyMsg').textContent='Sending '+Object.keys(sbPend).length+' to Supabase…';await flushSb();$('copyMsg').textContent=sbNote||'All tests are in Supabase (condenser_tests).'});
 $('copy').addEventListener('click',async()=>{
  const h=['unit','tested','refrigerant','air_in_F','air_rh','psig','sct_F','water_in_F','water_out_F','dT_F','gpm','approach_F','heat_btuh','save_gpm','evap_psig','evap_F','coil_td_F','suction_psig','superheat_F','comp_ratio','water_dP_psi','full_open_gpm','headroom_x','avg_amps','imbalance_pct','subcooling_F','amps_pct_rla','compressor','findings','notes'];
