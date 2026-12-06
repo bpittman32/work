@@ -323,9 +323,6 @@ td button{min-height:36px;padding:4px 10px;font-size:13px}
 .epr .val{font:600 clamp(40px,9vw,58px)/1 "Space Grotesk",sans-serif;white-space:nowrap;margin:2px 0 4px}
 .epr .val small{font-size:.38em;font-weight:500;color:var(--mut)}
 .epr .why{margin:10px 0 0;font-size:15px;max-width:60ch}
-.ptab{font-size:14px;margin-top:6px}
-.ptab td,.ptab th{white-space:nowrap;padding:6px 10px}
-.ptab tr.hit td{background:color-mix(in srgb,var(--co) 14%,transparent);font-weight:600}
 .chk ol{padding-left:22px;margin:6px 0}.chk li{margin:6px 0;max-width:70ch}
 </style>
 <div id="vChg" hidden>
@@ -346,12 +343,9 @@ td button{min-height:36px;padding:4px 10px;font-size:13px}
    <div class="val" id="cOut">—</div>
    <div class="lab" id="cCoil"></div>
    <p class="why" id="cWhy"></p>
+   <p class="small mut" id="cNear" style="margin:8px 0 0"></p>
   </div>
  </div>
-</div>
-<div class="blk"><h2 id="cTabH">Pressure and coil temperature</h2>
- <div class="scroll"><table class="ptab"><thead><tr><th class="n">Coil °F</th><th class="n">EPR setting</th><th>Room air it suits</th></tr></thead><tbody id="cTab"></tbody></table></div>
- <p class="small mut" id="cNote"></p>
 </div>
 <details class="opt chk" id="cChk"><summary>Checking the charge on these systems</summary>
  <ol>
@@ -860,12 +854,7 @@ function renderCharge(){if($('vChg').hidden)return;
  $('cOut').innerHTML=p==null?'—':p<0?`${(-p*2.036).toFixed(1)} <small>inHg vacuum</small>`:`${p.toFixed(p<20?1:0)} <small>psig</small>`;
  $('cCoil').textContent=coil==null?'Enter the room air inlet temperature.':`Coil about ${coil.toFixed(0)} °F (saturation at that pressure)${ptKey(ref)==='R407C'?', midpoint of the R-407C glide':''}.`;
  $('cWhy').textContent=why+(p!=null&&p<0?' That pressure is below atmospheric: check the compressor and EPR are rated to run in a vacuum.':'');
- // reference table
- const rows=[];for(let c=-40;c<=60;c+=5)rows.push(c);
- const hit=coil!=null?rows.reduce((a,b)=>Math.abs(b-coil)<Math.abs(a-coil)?b:a,rows[0]):null;
- $('cTabH').textContent='Pressure and coil temperature, '+ref;
- $('cTab').innerHTML=rows.map(c=>{const pp=eprFor(ref,c);return `<tr${c===hit?' class="hit"':''}><td class="n">${c}</td><td class="n">${esc(fmtP(pp))}</td><td>${c+10} to ${c+20} °F</td></tr>`}).join('');
- $('cNote').textContent=`"Room air it suits" assumes the coil runs 10–20 °F colder than the air. Pressures are saturation from CoolProp${ptKey(ref)==='R407C'?'; R-407C uses the midpoint of bubble and dew':''}.`}
+ $('cNear').textContent=coil==null?'':`Coil 5 °F colder: ${fmtP(eprFor(ref,coil-5))} · 5 °F warmer: ${fmtP(eprFor(ref,coil+5))}. Saturation pressures${ptKey(ref)==='R407C'?', midpoint of the glide':''}.`}
 
 function renderAll(){
  renderOverview();renderOut();renderReport();renderTrends();
