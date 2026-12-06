@@ -1,5 +1,5 @@
 // Offline support: serve the saved copy first, refresh it in the background when online.
-const CACHE = 'cwc-v19';
+const CACHE = 'cwc-v20';
 const CORE = ['./', './index.html', './manifest.webmanifest', './vendor/jspdf.umd.min.js', './vendor/jspdf.plugin.autotable.min.js'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));

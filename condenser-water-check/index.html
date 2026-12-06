@@ -52,6 +52,7 @@ legend{font:600 14px "Space Grotesk",sans-serif;padding:0 6px;color:var(--ink)}
 .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px;align-items:end}
 .row3{grid-template-columns:repeat(3,minmax(0,1fr))}
 label{display:block;font-size:13px;color:var(--mut);margin-bottom:10px}
+.where{display:block;font-size:11.5px;line-height:1.3;color:var(--mut);opacity:.85;margin:1px 0 3px}
 input,select,textarea{display:block;width:100%;font:16px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:9px 10px;min-height:44px;margin-top:3px}
 input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--co2);outline-offset:1px}
 .seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
@@ -89,18 +90,21 @@ details.opt[open]>summary::before{content:"−"}
   <label>Tested on<button type="button" class="i" data-tip="when" aria-label="What is this?">i</button><input id="when" type="datetime-local"></label></div>
   <p class="small mut" id="lastHint" style="margin:-4px 0 10px"></p>
  </fieldset>
- <fieldset><legend>Refrigerant side</legend>
-  <div class="row"><label>Discharge pressure, psig<input id="psig" type="number" inputmode="decimal" step="any"></label>
-  <label>Liquid pressure, psig<button type="button" class="i" data-tip="liqp" aria-label="What is this?">i</button><input id="liqP" type="number" inputmode="decimal" step="any" placeholder="Optional"></label>
-  <label>Liquid line temp, °F<button type="button" class="i" data-tip="sc" aria-label="What is this?">i</button><input id="llt" type="number" inputmode="decimal" step="any"></label>
-  <label>Discharge line temp, °F<input id="dlt" type="number" inputmode="decimal" step="any"></label>
-  <label>Suction pressure, psig<input id="sucP" type="number" inputmode="decimal" step="any"></label>
-  <label>Suction line temp, °F<input id="sucT" type="number" inputmode="decimal" step="any"></label></div>
+ <fieldset><legend>Refrigerant · high side</legend>
+  <div class="row"><label>Discharge pressure, psig<span class="where">Gauge at the compressor discharge</span><input id="psig" type="number" inputmode="decimal" step="any"></label>
+  <label>Liquid pressure, psig<button type="button" class="i" data-tip="liqp" aria-label="What is this?">i</button><span class="where">Gauge on the liquid line leaving the condenser</span><input id="liqP" type="number" inputmode="decimal" step="any" placeholder="Optional"></label>
+  <label>Liquid line temp, °F<button type="button" class="i" data-tip="sc" aria-label="What is this?">i</button><span class="where">Liquid line pipe leaving the condenser</span><input id="llt" type="number" inputmode="decimal" step="any"></label>
+  <label>Discharge line temp, °F<span class="where">Discharge pipe about 6 in from the compressor</span><input id="dlt" type="number" inputmode="decimal" step="any"></label></div>
  </fieldset>
- <fieldset><legend>Evaporator side</legend>
-  <div class="row row3"><label>Evap pressure, psig<button type="button" class="i" data-tip="est" aria-label="What is this?">i</button><input id="evP" type="number" inputmode="decimal" step="any"></label>
-  <label>Air inlet, °F<input id="airT" type="number" inputmode="decimal" step="any"></label>
-  <label>Air inlet RH, %<input id="airRH" type="number" inputmode="decimal" step="any"></label></div>
+ <fieldset><legend>Refrigerant · low side</legend>
+  <div class="row"><label>Evap pressure, psig<button type="button" class="i" data-tip="est" aria-label="What is this?">i</button><span class="where">Gauge at the evap outlet, before the EPR</span><input id="evP" type="number" inputmode="decimal" step="any"></label>
+  <label>Evap outlet temp, °F<button type="button" class="i" data-tip="kevout" aria-label="What is this?">i</button><span class="where">Suction pipe at the TXV bulb</span><input id="evOutT" type="number" inputmode="decimal" step="any" placeholder="Optional"></label>
+  <label>Suction pressure, psig<span class="where">Gauge at the compressor suction, after the EPR</span><input id="sucP" type="number" inputmode="decimal" step="any"></label>
+  <label>Suction line temp, °F<span class="where">Suction pipe about 6 in before the compressor, after the quench</span><input id="sucT" type="number" inputmode="decimal" step="any"></label></div>
+ </fieldset>
+ <fieldset><legend>Room air · evaporator</legend>
+  <div class="row"><label>Air in temp, °F<span class="where">Room air entering the evap coil</span><input id="airT" type="number" inputmode="decimal" step="any"></label>
+  <label>Air in RH, %<span class="where">Room air entering the evap coil</span><input id="airRH" type="number" inputmode="decimal" step="any"></label></div>
   <details class="opt" id="airOpt"><summary>Air-side notes and condensate <span class="mut small" id="airOptSum">optional</span></summary>
    <label>Air-side notes<textarea id="airNotes" rows="3" placeholder="Coil condition, ice, fans, filters, defrost, door open…"></textarea></label>
    <p class="small mut" style="margin:2px 0 8px">Condensate<button type="button" class="i" data-tip="cond" aria-label="What is this?">i</button></p>
@@ -108,11 +112,11 @@ details.opt[open]>summary::before{content:"−"}
    <label>Collected as<select id="condType"><option value="liquid">Water off the coil</option><option value="frost">Frost melted at defrost</option></select></label>
   </details>
  </fieldset>
- <fieldset><legend>Water side</legend>
-  <div class="row"><label>Water in, °F<input id="ewt" type="number" inputmode="decimal" step="any"></label>
-  <label>Water out, °F<input id="lwt" type="number" inputmode="decimal" step="any"></label>
-  <label>Water supply, psig<input id="wSup" type="number" inputmode="decimal" step="any"></label>
-  <label>Water return, psig<input id="wRet" type="number" inputmode="decimal" step="any"></label></div>
+ <fieldset><legend>Water · condenser</legend>
+  <div class="row"><label>Water in temp, °F<span class="where">Pipe entering the condenser</span><input id="ewt" type="number" inputmode="decimal" step="any"></label>
+  <label>Water out temp, °F<span class="where">Pipe leaving the condenser</span><input id="lwt" type="number" inputmode="decimal" step="any"></label>
+  <label>Water in pressure, psig<span class="where">Gauge on the line into the condenser</span><input id="wSup" type="number" inputmode="decimal" step="any"></label>
+  <label>Water out pressure, psig<span class="where">Gauge on the line out of the condenser</span><input id="wRet" type="number" inputmode="decimal" step="any"></label></div>
   <div class="seg" role="group" aria-label="Flow method">
    <button type="button" data-m="meter" class="on">Meter</button><button type="button" data-m="bucket">Bucket</button><button type="button" data-m="est">Estimate</button>
   </div>
@@ -133,8 +137,8 @@ details.opt[open]>summary::before{content:"−"}
  <fieldset><legend>Valve check</legend>
   <label>Water still runs with compressor off?<button type="button" class="i" data-tip="leak" aria-label="What is this?">i</button><select id="leak"><option value="">Not checked</option><option value="no">No — valve closes</option><option value="yes">Yes — still flowing</option></select></label>
   <details class="opt" id="ncOpt"><summary>Non-condensables test <span class="mut small">optional</span></summary>
-<div class="row"><label>Standing head pressure, psig<button type="button" class="i" data-tip="nc" aria-label="What is this?">i</button><input id="offP" type="number" inputmode="decimal" step="any"></label>
-  <label>Standing liquid temp, °F<input id="offT" type="number" inputmode="decimal" step="any"></label></div>
+<div class="row"><label>Standing head pressure, psig<button type="button" class="i" data-tip="nc" aria-label="What is this?">i</button><span class="where">Discharge gauge, compressor off</span><input id="offP" type="number" inputmode="decimal" step="any"></label>
+  <label>Standing liquid line temp, °F<span class="where">Liquid line pipe at the condenser outlet, compressor off</span><input id="offT" type="number" inputmode="decimal" step="any"></label></div>
   </details>
  </fieldset>
  <fieldset><legend>Notes</legend>
@@ -335,7 +339,7 @@ td button{min-height:36px;padding:4px 10px;font-size:13px}
    <label>System<input id="kSys" list="unitList" autocomplete="off" placeholder="Pick or type a system"></label>
    <p class="small mut" id="kSysHint" style="margin:-4px 0 10px"></p>
    <div class="row"><label>Refrigerant<select id="cRef"><option>R-404A</option><option>R-407C</option><option>R-134a</option><option>R-410A</option></select></label>
-   <label>Room air inlet, °F<input id="cAir" type="number" inputmode="decimal" step="any" value="95"></label></div>
+   <label>Room air inlet, °F<span class="where">Room air entering the evap coil</span><input id="cAir" type="number" inputmode="decimal" step="any" value="95"></label></div>
    <div class="presets" id="cPre" aria-label="Common room conditions"></div>
    <details class="opt" id="cSetD"><summary>Settings <span class="mut small" id="cSetSum"></span></summary>
    <div class="row"><label>Coil colder than the air by, °F<button type="button" class="i" data-tip="ctd" aria-label="What is this?">i</button><input id="cTD" type="number" inputmode="decimal" step="any" value="15"></label>
@@ -371,20 +375,20 @@ td button{min-height:36px;padding:4px 10px;font-size:13px}
 <div class="blk" id="kBlk"><div class="ovh"><h2 style="margin:0">Charge check<button type="button" class="i" data-tip="kchk" aria-label="What is this?">i</button></h2><button type="button" id="kUse">Use last reading</button></div>
 <div class="cgrid">
  <div>
-  <fieldset><legend>High side</legend>
-   <div class="row"><label>Discharge pressure, psig<input id="kPsig" type="number" inputmode="decimal" step="any"></label>
-   <label>Liquid pressure, psig<input id="kLiqP" type="number" inputmode="decimal" step="any" placeholder="Optional"></label>
-   <label>Liquid line temp, °F<input id="kLlt" type="number" inputmode="decimal" step="any"></label>
-   <label>Discharge line temp, °F<input id="kDlt" type="number" inputmode="decimal" step="any"></label></div>
+  <fieldset><legend>Refrigerant · high side</legend>
+   <div class="row"><label>Discharge pressure, psig<span class="where">Gauge at the compressor discharge</span><input id="kPsig" type="number" inputmode="decimal" step="any"></label>
+   <label>Liquid pressure, psig<span class="where">Gauge on the liquid line leaving the condenser</span><input id="kLiqP" type="number" inputmode="decimal" step="any" placeholder="Optional"></label>
+   <label>Liquid line temp, °F<span class="where">Liquid line pipe leaving the condenser</span><input id="kLlt" type="number" inputmode="decimal" step="any"></label>
+   <label>Discharge line temp, °F<span class="where">Discharge pipe about 6 in from the compressor</span><input id="kDlt" type="number" inputmode="decimal" step="any"></label></div>
   </fieldset>
-  <fieldset><legend>Low side</legend>
-   <div class="row"><label>Suction pressure, psig<input id="kSucP" type="number" inputmode="decimal" step="any"></label>
-   <label>Suction line temp, °F<input id="kSucT" type="number" inputmode="decimal" step="any"></label>
-   <label>Evap pressure, psig<input id="kEvP" type="number" inputmode="decimal" step="any" placeholder="For TXV superheat"></label>
-   <label>Evap outlet temp, °F<button type="button" class="i" data-tip="kevout" aria-label="What is this?">i</button><input id="kEvOut" type="number" inputmode="decimal" step="any" placeholder="For TXV superheat"></label></div>
+  <fieldset><legend>Refrigerant · low side</legend>
+   <div class="row"><label>Suction pressure, psig<span class="where">Gauge at the compressor suction, after the EPR</span><input id="kSucP" type="number" inputmode="decimal" step="any"></label>
+   <label>Suction line temp, °F<span class="where">Suction pipe about 6 in before the compressor, after the quench</span><input id="kSucT" type="number" inputmode="decimal" step="any"></label>
+   <label>Evap pressure, psig<span class="where">Gauge at the evap outlet, before the EPR</span><input id="kEvP" type="number" inputmode="decimal" step="any" placeholder="Optional"></label>
+   <label>Evap outlet temp, °F<button type="button" class="i" data-tip="kevout" aria-label="What is this?">i</button><span class="where">Suction pipe at the TXV bulb</span><input id="kEvOut" type="number" inputmode="decimal" step="any" placeholder="Optional"></label></div>
   </fieldset>
   <details class="opt" id="kWat"><summary>Water side <span class="mut small">optional, shows the effect on flow</span></summary>
-   <div class="row row3"><label>Water in, °F<input id="kEwt" type="number" inputmode="decimal" step="any"></label><label>Water out, °F<input id="kLwt" type="number" inputmode="decimal" step="any"></label><label>Flow, gpm<input id="kGpm" type="number" inputmode="decimal" step="any"></label></div>
+   <div class="row row3"><label>Water in, °F<span class="where">Pipe entering the condenser</span><input id="kEwt" type="number" inputmode="decimal" step="any"></label><label>Water out, °F<span class="where">Pipe leaving the condenser</span><input id="kLwt" type="number" inputmode="decimal" step="any"></label><label>Flow, gpm<input id="kGpm" type="number" inputmode="decimal" step="any"></label></div>
   </details>
  </div>
  <div>
@@ -477,7 +481,7 @@ const f1=v=>v==null?'—':v.toFixed(1);
 const f0=v=>v==null?'—':Math.round(v).toLocaleString();
 const COLORS=['#1240e0','#e0476a','#0f9d7a','#f0a400','#7a3ff2','#00a3d9','#c2591d','#5b6b8c'];
 let method='meter',tests=[],cfg={well:null,tSct:95,tApp:8},db=null,canWrite=true;
-const FIELDS0=['unit','ref','when','psig','evP','airT','airRH','airNotes','condLb','condOz','condMin','condType','dlt','llt','liqP','ewt','lwt','gal','sec','gpmIn','evap','volts','ampA','ampB','ampC','rla','sucP','sucT','wSup','wRet','fGpm','fGal','fSec','ph','leak','offP','offT','notes'];
+const FIELDS0=['unit','ref','when','psig','evP','evOutT','airT','airRH','airNotes','condLb','condOz','condMin','condType','dlt','llt','liqP','ewt','lwt','gal','sec','gpmIn','evap','volts','ampA','ampB','ampC','rla','sucP','sucT','wSup','wRet','fGpm','fGal','fSec','ph','leak','offP','offT','notes'];
 
 const FIELDS=FIELDS0.filter(k=>document.getElementById(k));
 const TIPS={
@@ -833,7 +837,7 @@ function secCharge(S){const by=new Map();for(const t of S.all){const k=uidOf(t);
  return {key:'chg',h:'Charge work',p:[rows.length?'Charge removed and added in this period, from the Charge tab steps.':'No charge changes logged in this period.'],
   t:rows.length?{c:['System','Steps','Removed','Added','Net','Nameplate','About now','Subcooling'],n:[1,2,3,4,5,6],r:rows}:null}}
 
-const DETAIL_IN=[['Refrigerant','ref',''],['Room air in','airT','°F'],['Air RH','airRH','%'],['Discharge pressure','psig','psig'],['Liquid pressure','liqP','psig'],['Liquid line temp','llt','°F'],['Discharge line temp','dlt','°F'],['Suction pressure','sucP','psig'],['Suction line temp','sucT','°F'],['Evap pressure','evP','psig'],['Evap outlet temp','evOutT','°F'],['Water in','ewt','°F'],['Water out','lwt','°F'],['Water supply','wSup','psig'],['Water return','wRet','psig'],['Flow (meter)','gpmIn','gpm'],['Flow, valve full open','fGpm','gpm'],['Volts','volts','V'],['Amps A / B / C',null,'A'],['Nameplate RLA','rla','A'],['Water with compressor off',null,''],['Standing pressure / liquid temp',null,'']];
+const DETAIL_IN=[['Refrigerant','ref',''],['Room air in','airT','°F'],['Room air RH','airRH','%'],['Discharge pressure','psig','psig'],['Liquid pressure','liqP','psig'],['Liquid line temp','llt','°F'],['Discharge line temp','dlt','°F'],['Suction pressure','sucP','psig'],['Suction line temp','sucT','°F'],['Evap pressure','evP','psig'],['Evap outlet temp','evOutT','°F'],['Water in temp','ewt','°F'],['Water out temp','lwt','°F'],['Water in pressure','wSup','psig'],['Water out pressure','wRet','psig'],['Flow (meter)','gpmIn','gpm'],['Flow, valve full open','fGpm','gpm'],['Volts','volts','V'],['Amps A / B / C',null,'A'],['Nameplate RLA','rla','A'],['Water with compressor off',null,''],['Standing pressure / liquid temp',null,'']];
 function detailRows(u){const out=[];for(const [l,k,un] of DETAIL_IN){let v;
   if(l==='Amps A / B / C')v=[u.ampA,u.ampB,u.ampC].some(x=>x)?[u.ampA||'—',u.ampB||'—',u.ampC||'—'].join(' / ')+' A':'';
   else if(l==='Water with compressor off')v=u.leak==='yes'?'Still runs':u.leak==='no'?'Valve closes':'';
@@ -939,19 +943,19 @@ const MET=[
  ['sct','SCT','°F',(u,o)=>o.sct,1],
  ['sc','Subcooling','°F',(u,o)=>o.sc,1],
  ['llt','Liquid line temp','°F',u=>num(u.llt),1],
- ['ewt','Water in','°F',u=>num(u.ewt),1],
- ['lwt','Water out','°F',u=>num(u.lwt),1],
+ ['ewt','Water in temp','°F',u=>num(u.ewt),1],
+ ['lwt','Water out temp','°F',u=>num(u.lwt),1],
  ['liqP','Liquid pressure','psig',u=>num(u.liqP),0],
  ['dlt','Discharge line temp','°F',u=>num(u.dlt),1],
  ['sucP','Suction pressure','psig',u=>num(u.sucP),0],
- ['sh','Superheat','°F',(u,o)=>o.sh,1],
+ ['sh','Superheat at compressor','°F',(u,o)=>o.sh,1],
  ['evsh','TXV superheat','°F',(u,o)=>o.evsh,1],
  ['chg','Charge change (running)','lb',null,2],
  ['cr','Compression ratio','',(u,o)=>o.cr,1],
  ['evP','Evap pressure','psig',u=>num(u.evP),0],
  ['td','Coil TD','°F',(u,o)=>o.td,1],
- ['airT','Air in','°F',u=>num(u.airT),1],
- ['airRH','Air RH','%',u=>num(u.airRH),0],
+ ['airT','Room air in','°F',u=>num(u.airT),1],
+ ['airRH','Room air RH','%',u=>num(u.airRH),0],
  ['condLbh','Condensate','lb/h',(u,o)=>o.condLbh,2],
  ['latent','Latent load','BTU/h',(u,o)=>o.latent,0],
  ['amps','Average amps','A',(u,o)=>o.amps,1],
