@@ -1,6 +1,6 @@
 {
-  "name": "Condenser Water Check",
-  "short_name": "Water Check",
+  "name": "Refrigeration System Check",
+  "short_name": "System Check",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#ffffff",
