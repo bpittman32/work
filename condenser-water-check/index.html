@@ -31,13 +31,13 @@ h2{font-size:22px;margin:0 0 12px;line-height:1.2}
 .strip .wrap{display:flex;justify-content:space-between;align-items:baseline;gap:4px 12px;flex-wrap:wrap}
 .strip h1{margin:0;font-size:18px;line-height:1.2}
 .sync{font-size:13px;color:var(--mut)}.sync.warn{color:var(--amb);font-weight:600}
-.tabs{display:flex;gap:4px;margin-left:auto}
+.tabs{display:flex;gap:2px;margin-left:auto;flex-wrap:wrap}
 .tabs a{font:600 14px Inter,sans-serif;color:var(--mut);text-decoration:none;padding:8px 12px;border-radius:6px;min-height:40px;display:inline-flex;align-items:center}
 .tabs a[aria-current=page]{background:var(--zone);color:var(--co2)}
 .strip .wrap{align-items:center}
 @media(max-width:600px){.strip h1{width:100%}.tabs{margin-left:0}.sync{order:3;width:100%}}
 </style>
-<header class="strip"><div class="wrap"><h1>Condenser water check</h1><nav class="tabs" aria-label="Views"><a href="#log" id="tLog" aria-current="page">Log a unit</a><a href="#overview" id="tOv">Overview</a><a href="#reports" id="tRep">Reports</a></nav><div class="sync" id="sync">Connecting to saved log…</div></div></header>
+<header class="strip"><div class="wrap"><h1>Condenser water check</h1><nav class="tabs" aria-label="Views"><a href="#log" id="tLog" aria-current="page">Log a unit</a><a href="#overview" id="tOv">Overview</a><a href="#trends" id="tTr">Trends</a><a href="#reports" id="tRep">Reports</a></nav><div class="sync" id="sync">Connecting to saved log…</div></div></header>
 <style>.passbox{display:flex;gap:8px;align-items:end;flex-wrap:wrap;padding:12px max(4vw,14px);background:var(--zone);border-bottom:1px solid var(--line)}.passbox[hidden]{display:none}.passbox label{margin:0;flex:1 1 200px;max-width:320px}</style>
 <div id="passBox" class="passbox" hidden><label>Passcode for the test database<input id="passIn" autocomplete="off" autocapitalize="off" spellcheck="false"></label><button class="pri" id="passGo" type="button">Connect</button></div>
 <div id="vLog">
@@ -98,8 +98,10 @@ button.on,button.pri{background:var(--co);border-color:var(--co);color:#fff}
 <form id="f" autocomplete="off">
  <h2>Log a condenser</h2>
  <fieldset><legend>Unit</legend>
-  <div class="row"><label>Unit ID<input id="unit" required placeholder="e.g. Room 4 cond 2"></label>
-  <label>Refrigerant<select id="ref"><option>R-404A</option><option>R-407C</option></select></label></div>
+  <div class="row"><label>Unit ID<input id="unit" required placeholder="e.g. Room 4 cond 2" list="unitList" autocomplete="off"><datalist id="unitList"></datalist></label>
+  <label>Refrigerant<select id="ref"><option>R-404A</option><option>R-407C</option></select></label>
+  <label>Tested on<button type="button" class="i" data-tip="when" aria-label="What is this?">i</button><input id="when" type="datetime-local"></label></div>
+  <p class="small mut" id="lastHint" style="margin:-4px 0 10px"></p>
  </fieldset>
  <fieldset><legend>Refrigerant side</legend>
   <div class="row"><label>Discharge pressure, psig<input id="psig" type="number" inputmode="decimal" step="any"></label>
@@ -282,6 +284,38 @@ td button{min-height:36px;padding:4px 10px;font-size:13px}
 .rep .tag{display:inline-flex;align-items:center;font-weight:600}
 @media print{.strip,#passBox,#vLog,#vOv,#vNotes,.rhead,.rctl,.racts,#tip{display:none!important}.band{padding:0}.rep{border:0;padding:0}body{background:#fff;color:#000}}
 </style>
+<style>
+.tsel{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end;margin-bottom:10px}
+.tsel label{margin:0}
+.thead{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline;margin:6px 0 14px}
+.thead h3{font:600 24px/1.15 "Space Grotesk",sans-serif;margin:0}
+.mchips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 14px}
+.mchips label{display:inline-flex;align-items:center;gap:6px;margin:0;padding:5px 10px;min-height:36px;border:1px solid var(--line);border-radius:18px;font-size:13px;color:var(--ink);cursor:pointer}
+.mchips input{width:16px;height:16px;min-height:0;margin:0;padding:0;accent-color:var(--co)}
+.mchips label:has(input:checked){border-color:var(--co2);background:color-mix(in srgb,var(--co) 10%,transparent)}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:12px;margin-bottom:18px}
+.mc{border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.mc .mh{display:flex;justify-content:space-between;gap:8px;align-items:baseline;font-size:14px}
+.mc .mh b{font-weight:600}
+.mc .mh span{font-variant-numeric:tabular-nums;white-space:nowrap}
+.mc .mf{position:relative;height:150px;margin-top:4px}.mc .mf svg{position:absolute;inset:0;width:100%;height:100%}
+.dn{color:var(--mut)}
+.ttab{font-size:14px}.ttab td,.ttab th{white-space:nowrap}
+.ttab tr.base td{background:color-mix(in srgb,var(--co) 8%,transparent)}
+.btag{display:inline-block;font-size:11px;font-weight:600;color:var(--co2);border:1px solid currentColor;border-radius:10px;padding:0 6px;margin-left:6px;vertical-align:1px}
+.est{font-style:italic}
+@media(max-width:600px){.ttab .pc{display:block;font-size:12px}.ttab th,.ttab td{padding:6px 5px}.ttab td:first-child{white-space:normal;min-width:7.5em}}
+</style>
+<div id="vTr" hidden>
+<section class="band"><div class="wrap">
+<div class="tsel">
+ <label>System<select id="tSys"></select></label>
+ <button type="button" class="pri" id="tAdd">Add a reading</button>
+</div>
+<div id="tBody"></div>
+</div></section>
+</div>
+
 <div id="vRep" hidden>
 <section class="band"><div class="wrap">
 <div class="rhead"><h2 style="margin:0 0 12px">Reports</h2></div>
@@ -351,7 +385,7 @@ const f1=v=>v==null?'—':v.toFixed(1);
 const f0=v=>v==null?'—':Math.round(v).toLocaleString();
 const COLORS=['#1240e0','#e0476a','#0f9d7a','#f0a400','#7a3ff2','#00a3d9','#c2591d','#5b6b8c'];
 let method='meter',tests=[],cfg={well:null,tSct:95,tApp:8},db=null,canWrite=true;
-const FIELDS0=['unit','ref','psig','evP','airT','airRH','dlt','llt','liqP','ewt','lwt','gal','sec','gpmIn','evap','volts','ampA','ampB','ampC','rla','sucP','sucT','wSup','wRet','fGpm','fGal','fSec','ph','leak','offP','offT','notes'];
+const FIELDS0=['unit','ref','when','psig','evP','airT','airRH','dlt','llt','liqP','ewt','lwt','gal','sec','gpmIn','evap','volts','ampA','ampB','ampC','rla','sucP','sucT','wSup','wRet','fGpm','fGal','fSec','ph','leak','offP','offT','notes'];
 
 const FIELDS=FIELDS0.filter(k=>document.getElementById(k));
 const TIPS={
@@ -388,6 +422,9 @@ leak:'Kill the compressor and watch the flow for 2–3 minutes. A Penn valve sho
 estm:'No flow reading: flow = (evaporator load + compressor heat) ÷ (500 × ΔT). Leave the load blank and you get the least the flow could be.',
 fbar:'Each unit\'s flow. The solid part is what it would need at your target SCT; the faded part is what it could save.',
 cmp:'Every reading side by side; scroll sideways on a phone. Tick rows to put just those on the charts below, including earlier tests of the same unit (tap "Show n tests" under a unit). The box in the header ticks every listed row.',
+when:'Leave blank to use the time you press Save. Fill it in when you enter readings later from paper, so they sort on the right day.',
+tnet:'Each reading at the baseline visit, at the latest visit, and the difference. The baseline is the first reading unless you set another one below.',
+tcharts:'One small chart per reading, so each keeps its own scale. The dashed line is the baseline. Hollow dots are flow estimated from the water rise on visits without a flow reading, assuming the same heat load as the baseline.',
 map:'Each dot is a unit: water rise across, approach up. Dot size is flow, colour is its worst finding. Good: big rise, small approach. Too much water: valve set low or not closing. Head too low: raise the setpoint. Fouled or charge: clean the barrel, check subcooling.'};
 const IB=k=>`<button type="button" class="i" data-tip="${k}" aria-label="What is this?">i</button>`;
 function satT(ref,p,col){const r=PT[ref==='R-407C'?'R407C':'R404A'];if(p==null)return null;
@@ -674,6 +711,85 @@ function secText(s,lvl){const L=[];const lab={r:'[PROBLEM] ',a:'[WATCH] ',g:'',n
  return L.join('\n')}
 function reportText(){const R=buildReport();return [R.title.toUpperCase(),R.meta,'',...R.secs.map(s=>secText(s,0)+'\n')].join('\n')}
 
+// ---- trends: one system over time ------------------------------------------
+// Readings that are easy to take every visit, plus the calculated ones.
+const MET=[
+ ['gpm','Flow','gpm',(u,o)=>o.gpm,2],
+ ['dt','Water rise','°F',(u,o)=>o.dt,1],
+ ['app','Approach','°F',(u,o)=>o.app,1],
+ ['psig','Discharge pressure','psig',u=>num(u.psig),0],
+ ['sct','SCT','°F',(u,o)=>o.sct,1],
+ ['sc','Subcooling','°F',(u,o)=>o.sc,1],
+ ['llt','Liquid line temp','°F',u=>num(u.llt),1],
+ ['ewt','Water in','°F',u=>num(u.ewt),1],
+ ['lwt','Water out','°F',u=>num(u.lwt),1],
+ ['liqP','Liquid pressure','psig',u=>num(u.liqP),0],
+ ['dlt','Discharge line temp','°F',u=>num(u.dlt),1],
+ ['sucP','Suction pressure','psig',u=>num(u.sucP),0],
+ ['sh','Superheat','°F',(u,o)=>o.sh,1],
+ ['cr','Compression ratio','',(u,o)=>o.cr,1],
+ ['evP','Evap pressure','psig',u=>num(u.evP),0],
+ ['td','Coil TD','°F',(u,o)=>o.td,1],
+ ['airT','Air in','°F',u=>num(u.airT),1],
+ ['airRH','Air RH','%',u=>num(u.airRH),0],
+ ['amps','Average amps','A',(u,o)=>o.amps,1],
+ ['imb','Phase imbalance','%',(u,o)=>o.imb,1],
+ ['wdp','Water ΔP','psi',(u,o)=>o.wdp,1],
+ ['fullGpm','Flow, valve full open','gpm',(u,o)=>o.fullGpm,2]];
+let tMetrics=local('cwc-tmet')||['gpm','dt','app','psig','sc','llt'],tCur=local('cwc-tsys')||'';
+function sysTests(k){return tests.filter(t=>uidOf(t)===k).sort((a,b)=>(a.t||0)-(b.t||0))}
+function baseOf(arr){return arr.find(t=>t.isBase)||arr[0]}
+// On visits without a flow reading: same heat load assumed, so flow ≈ baseline flow × baseline rise / today's rise.
+function flowOf(t,base){const o=calc(t);if(o.gpm!=null)return {v:o.gpm,est:false};
+ const ob=calc(base);if(ob.gpm!=null&&ob.dt>0&&o.dt>0&&base.method!=='est')return {v:ob.gpm*ob.dt/o.dt,est:true};return {v:null,est:false}}
+function metricVal(m,t,base){if(m[0]==='gpm')return flowOf(t,base);return {v:m[3](t,calc(t)),est:false}}
+const fmtv=(v,dp)=>v==null?'—':v.toFixed(dp);
+
+function renderTrends(){if($('vTr').hidden)return;
+ const sysMap=new Map();for(const t of tests){const k=uidOf(t),p=sysMap.get(k);sysMap.set(k,{k,n:(p?p.n:0)+1,name:(!p||(t.t||0)>=(p.t||0))?t.unit:p.name,t:Math.max(p?p.t:0,t.t||0)})}
+ const syss=[...sysMap.values()].sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
+ if(!syss.length){$('tSys').innerHTML='';$('tBody').innerHTML='<p class="mut">No systems saved yet. Log a reading first.</p>';return}
+ if(!sysMap.has(tCur))tCur=syss.slice().sort((a,b)=>b.t-a.t)[0].k;
+ $('tSys').innerHTML=syss.map(s=>`<option value="${esc(s.k)}"${s.k===tCur?' selected':''}>${esc(s.name)} (${s.n} reading${s.n>1?'s':''})</option>`).join('');
+ const arr=sysTests(tCur),base=baseOf(arr),last=arr[arr.length-1];
+ const avail=MET.filter(m=>arr.some(t=>metricVal(m,t,base).v!=null));
+ // header
+ let h=`<div class="thead"><h3>${esc(last.unit)}</h3><span class="mut small">${esc(last.ref||'')} · ${arr.length} reading${arr.length>1?'s':''} · baseline ${esc(dd(base.t))}${arr.length>1?' · latest '+esc(dd(last.t)):''}</span></div>`;
+ // net change table
+ const rows=avail.map(m=>{const b=metricVal(m,base,base),l=metricVal(m,last,base);const ch=b.v!=null&&l.v!=null&&last!==base?l.v-b.v:null;
+  return `<tr><td>${esc(m[1])}${m[2]?` <span class="mut">${esc(m[2])}</span>`:''}</td><td class="n${b.est?' est':''}">${fmtv(b.v,m[4])}</td><td class="n${l.est?' est':''}">${last===base?'—':fmtv(l.v,m[4])}</td><td class="n"><b>${ch==null?'—':(ch>0?'+':ch<0?'−':'±')+Math.abs(ch).toFixed(m[4])}</b>${ch!=null&&b.v?` <span class="mut pc">(${ch>0?'+':ch<0?'−':''}${Math.abs(ch/b.v*100).toFixed(0)}%)</span>`:''}</td></tr>`}).join('');
+ h+=`<div class="blk" style="margin-top:0"><h2>Net change since baseline${IB('tnet')}</h2>${arr.length<2?'<p class="mut small">Only one reading so far. Add another to see the change.</p>':''}<div class="scroll"><table class="ttab"><thead><tr><th>Reading</th><th class="n">Baseline<br><span class="mut small">${esc(dd(base.t))}</span></th><th class="n">Latest<br><span class="mut small">${esc(last===base?'—':dd(last.t))}</span></th><th class="n">Change</th></tr></thead><tbody>${rows}</tbody></table></div>${arr.some(t=>flowOf(t,base).est)?'<p class="small mut est">Italic flow values are estimated from the water rise: same heat load assumed as the baseline.</p>':''}</div>`;
+ // charts
+ h+=`<div class="blk"><h2>Over time${IB('tcharts')}</h2><div class="mchips">${avail.map(m=>`<label><input type="checkbox" data-met="${m[0]}"${tMetrics.includes(m[0])?' checked':''}>${esc(m[1])}</label>`).join('')}</div>
+  <div class="mgrid vz">${avail.filter(m=>tMetrics.includes(m[0])).map(m=>{const l=metricVal(m,last,base);return `<div class="mc"><div class="mh"><b>${esc(m[1])}</b><span class="${l.est?'est':''}">${fmtv(l.v,m[4])} ${esc(m[2])}</span></div><div class="mf"><svg data-mchart="${m[0]}" role="img" aria-label="${esc(m[1])} over time"></svg></div></div>`}).join('')||'<p class="mut small">Tick readings above to chart them.</p>'}</div></div>`;
+ // entries
+ h+=`<div class="blk"><h2>Readings by date</h2><div class="scroll"><table class="ttab"><thead><tr><th>Tested</th><th class="n">Air in</th><th class="n">Discharge</th><th class="n">gpm</th><th class="n">Rise</th><th class="n">Approach</th><th class="n">Subcool</th><th>Findings</th><th></th></tr></thead><tbody>${arr.slice().reverse().map(t=>{const o=calc(t),f=flowOf(t,base),isB=t===base;
+  return `<tr${isB?' class="base"':''}><td>${esc(fdt(t.t))}${isB?'<span class="btag">Baseline</span>':''}</td><td class="n">${esc(t.airT||'—')}</td><td class="n">${esc(t.psig||'—')}</td><td class="n${f.est?' est':''}">${fmtv(f.v,2)}</td><td class="n">${f1(o.dt)}</td><td class="n">${f1(o.app)}</td><td class="n">${f1(o.sc)}</td><td style="white-space:normal;min-width:180px">${icon(o.worst)}${esc(findTxt(o))}</td><td class="acts2"><button type="button" class="ghost" data-ted="${esc(t.id)}">Edit</button>${isB?'':`<button type="button" class="ghost" data-tbase="${esc(t.id)}">Set as baseline</button>`}</td></tr>`}).join('')}</tbody></table></div></div>`;
+ $('tBody').innerHTML=h;
+ trRO.disconnect();document.querySelectorAll('#tBody [data-mchart]').forEach(s=>trRO.observe(s));drawTrendCharts()}
+
+function drawTrendCharts(){const arr=sysTests(tCur);if(!arr.length)return;const base=baseOf(arr);
+ for(const svg of document.querySelectorAll('#tBody [data-mchart]')){const m=MET.find(x=>x[0]===svg.dataset.mchart);const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)continue;
+  const pts=arr.map(t=>({t:t.t||0,...metricVal(m,t,base),u:t})).filter(p=>p.v!=null);if(!pts.length){svg.innerHTML='';continue}
+  const c=n=>colorOf(n,svg.parentNode),col=c('--c1'),mut=c('--mut'),line=c('--line'),bg=c('--bg'),ink=c('--ink');
+  const bv=metricVal(m,base,base).v;let lo=Math.min(...pts.map(p=>p.v),bv??Infinity),hi=Math.max(...pts.map(p=>p.v),bv??-Infinity);
+  if(hi-lo<1e-9){lo-=1;hi+=1}const pad=(hi-lo)*.15;lo-=pad;hi+=pad;if(m[0]==='gpm'||m[0]==='fullGpm')lo=Math.max(0,lo);
+  let t0=pts[0].t,t1=pts[pts.length-1].t;if(t1-t0<864e5){t0-=432e5;t1+=432e5}
+  const L=40,R=10,T=8,B=22,pw=W-L-R,ph=H-T-B,x=t=>L+(t-t0)/(t1-t0)*pw,y=v=>T+ph-(v-lo)/(hi-lo)*ph;
+  let g='';for(const v of [lo+pad,(lo+hi)/2,hi-pad]){g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="${line}"/><text x="${L-5}" y="${y(v)+4}" text-anchor="end" font-size="10.5" fill="${mut}">${v.toFixed(Math.abs(hi-lo)<6?1:0)}</text>`}
+  g+=`<text x="${L}" y="${H-6}" font-size="10.5" fill="${mut}">${esc(new Date(t0+(pts.length===1?432e5:0)).toLocaleDateString([],{month:'short',day:'numeric'}))}</text>`;
+  if(pts.length>1)g+=`<text x="${W-R}" y="${H-6}" text-anchor="end" font-size="10.5" fill="${mut}">${esc(new Date(t1).toLocaleDateString([],{month:'short',day:'numeric'}))}</text>`;
+  if(bv!=null){g+=`<line x1="${L}" x2="${W-R}" y1="${y(bv)}" y2="${y(bv)}" stroke="${mut}" stroke-width="1.5" stroke-dasharray="5 4"/><text x="${W-R-2}" y="${y(bv)-4}" text-anchor="end" font-size="10.5" fill="${mut}" paint-order="stroke" stroke="${bg}" stroke-width="3">baseline</text>`}
+  if(pts.length>1)g+=`<polyline fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round" points="${pts.map(p=>x(p.t)+','+y(p.v)).join(' ')}"/>`;
+  g+=pts.map(p=>`<circle cx="${x(p.t)}" cy="${y(p.v)}" r="4.5" fill="${p.est?bg:col}" stroke="${p.est?col:bg}" stroke-width="2"><title>${esc(fdt(p.t))}: ${p.v.toFixed(m[4])} ${esc(m[2])}${p.est?' (estimated)':''}</title></circle>`).join('');
+  svg.innerHTML=g}}
+const trRO=new ResizeObserver(()=>drawTrendCharts());
+
+async function setBaseline(id){const arr=sysTests(tCur);const now=Date.now();
+ for(const t of arr){const want=t.id===id;if(!!t.isBase!==want){const rec={...t,isBase:want||undefined,edited:now};if(!want)delete rec.isBase;delete rec._local;
+  outbox[rec.id]=rec;sbQueue(rec.id,'up')}}
+ saveOut();merge();renderAll();await flush();flushSb()}
+
 function renderAll(){
  const rows=latest().map(u=>({u,o:calc(u)})).sort((a,b)=>(b.o.gpm||0)-(a.o.gpm||0));
  const tot=rows.reduce((s,r)=>s+(r.o.gpm||0),0),sav=rows.reduce((s,r)=>s+(r.o.save||0),0);
@@ -684,7 +800,8 @@ function renderAll(){
  $('bar').innerHTML=rows.filter(r=>r.o.gpm).map(r=>`<i title="${esc(r.u.unit)}: ${r.o.gpm.toFixed(2)} gpm" style="width:${r.o.gpm/scale*100}%;background:${SC[r.o.worst]}"></i>`).join('')+(well&&tot>well?`<span class="over">${(tot-well).toFixed(1)} gpm over supply</span>`:'');
  const top=rows.filter(r=>r.o.gpm).slice(0,7);
  $('legend').innerHTML=top.map(r=>`<span><em style="background:${SC[r.o.worst]}"></em>${esc(r.u.unit)} <b>${r.o.gpm.toFixed(1)}</b></span>`).join('')+(rows.length>7?`<span>+${rows.length-7} more</span>`:'')+(well&&tot<=well&&rows.length?`<span>${(well-tot).toFixed(1)} gpm unlogged or spare</span>`:'');
- renderOverview();renderOut();renderReport()}
+ renderOverview();renderOut();renderReport();renderTrends();
+ {const names=[...new Map(tests.slice().sort((a,b)=>(a.t||0)-(b.t||0)).map(t=>[uidOf(t),t.unit])).values()].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));$('unitList').innerHTML=names.map(n=>`<option value="${esc(n)}"></option>`).join('')}}
 
 function renderOverview(){
  const lat=latest().map(u=>({u,o:calc(u)}));
@@ -860,21 +977,29 @@ setInterval(()=>{if(!document.hidden)pull()},60000);
 async function save(){
  const d=readForm();if(!d.unit.trim()){$('saveMsg').textContent='Give the unit an ID first.';$('unit').focus();return}
  const uid=slug(d.unit),now=Date.now(),old=editing&&tests.find(x=>x.id===editing);
- const rec=old?{...d,id:old.id,uid,t:old.t,edited:now}:{...d,id:uid+'~'+now,uid,t:now};
+ const wt=d.when?new Date(d.when).getTime():NaN,tt=Number.isFinite(wt)?wt:null;
+ const rec=old?{...d,id:old.id,uid,t:tt??old.t,edited:now}:{...d,id:uid+'~'+now,uid,t:tt??now};
  outbox[rec.id]=rec;dels=dels.filter(x=>x!==rec.id);saveOut();sbQueue(rec.id,'up');merge();editing=rec.id;setSaveLabel();renderAll();local('cwc-draft',null);
  const n=tests.filter(x=>uidOf(x)===uid).length,what=(old?'Updated test for ':'Saved test for ')+d.unit+' ('+n+' on this unit)';
  $('saveMsg').textContent=what+'. Saved on this phone.';syncStatus();
  await flush();flushSb();$('saveMsg').textContent=what+(outbox[rec.id]?'. Saved on this phone; it will sync when you\'re back online.':'. Saved and synced.')}
 
-function fill(u){for(const k of FIELDS)$(k).value=u[k]??'';setMethod(u.method||'meter');editing=u.id;setSaveLabel();renderOut();
+const toLocalInput=t=>{const d=new Date(t);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16)};
+function fill(u){for(const k of FIELDS)$(k).value=u[k]??'';if(u.t)$('when').value=toLocalInput(u.t);setMethod(u.method||'meter');editing=u.id;setSaveLabel();lastHints();renderOut();
  $('saveMsg').textContent='Editing the test from '+fdt(u.t)+'.';location.hash='#log';setTimeout(()=>$('unit').scrollIntoView({block:'center'}),50)}
-function clearForm(){const keep=$('ref').value;$('f').reset();$('ref').value=keep;$('gal').value=5;editing=null;setSaveLabel();local('cwc-draft',null);renderOut();$('saveMsg').textContent=''}
+function clearForm(){const keep=$('ref').value;$('f').reset();$('ref').value=keep;$('gal').value=5;editing=null;setSaveLabel();local('cwc-draft',null);lastHints();renderOut();$('saveMsg').textContent=''}
+// last visit's values as hints when the unit already exists
+const HINT=['psig','liqP','llt','dlt','sucP','sucT','evP','airT','airRH','ewt','lwt','wSup','wRet','gpmIn','fGpm','volts','ampA','ampB','ampC','rla'];
+function lastHints(){const v=$('unit').value.trim(),k=v?slug(v):'',prev=k?tests.filter(t=>uidOf(t)===k&&t.id!==editing).sort((a,b)=>(b.t||0)-(a.t||0))[0]:null;
+ for(const f of HINT){const el=$(f);if(!el)continue;el.placeholder=prev&&prev[f]!=null&&prev[f]!==''?'Last '+prev[f]:(f==='liqP'?'Optional':'')}
+ $('lastHint').textContent=prev?`${prev.unit} has ${tests.filter(t=>uidOf(t)===k).length} saved reading${tests.filter(t=>uidOf(t)===k).length>1?'s':''}. Last: ${fdt(prev.t)}. Grey hints show last time's values.`:'';
+ if(prev&&!editing&&!$('ref').dataset.touched)$('ref').value=prev.ref||$('ref').value}
 
 let cfgT=null;function cfgChanged(){cfg={well:$('well').value,tSct:$('tSct').value,tApp:$('tApp').value};renderAll();
  clearTimeout(cfgT);cfgT=setTimeout(async()=>{local('cwc-cfg',cfg);if(db&&canWrite){try{await db.doc('config/loop').set(cfg)}catch(e){}}},900)}
 
-function route(){const hsh=location.hash,ov=hsh==='#overview',rp=hsh==='#reports',lg=!ov&&!rp;$('vLog').hidden=!lg;$('vNotes').hidden=!lg;$('vOv').hidden=!ov;$('vRep').hidden=!rp;
- ['tLog','tOv','tRep'].forEach((t,i)=>{const on=[lg,ov,rp][i];on?$(t).setAttribute('aria-current','page'):$(t).removeAttribute('aria-current')});if(rp)renderReport();
+function route(){const hsh=location.hash,ov=hsh==='#overview',rp=hsh==='#reports',tr=hsh==='#trends',lg=!ov&&!rp&&!tr;$('vLog').hidden=!lg;$('vNotes').hidden=!lg;$('vOv').hidden=!ov;$('vRep').hidden=!rp;$('vTr').hidden=!tr;if(tr)renderTrends();
+ ['tLog','tOv','tTr','tRep'].forEach((t,i)=>{const on=[lg,ov,tr,rp][i];on?$(t).setAttribute('aria-current','page'):$(t).removeAttribute('aria-current')});if(rp)renderReport();
  if(ov)renderOverview();hideTip()}
 addEventListener('hashchange',route);
 
@@ -910,6 +1035,13 @@ addEventListener('beforeprint',()=>document.querySelectorAll('#rOut .rsec').forE
 $('rCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(reportText());$('rMsg').textContent='Copied. Paste it into an email or a document.'}catch(e){$('rMsg').textContent='Copy was blocked here.'}});
 if(!STANDALONE)$('rPrint').hidden=true;
 $('rPrint').addEventListener('click',()=>{try{window.print()}catch(e){$('rMsg').textContent='Printing isn\'t available here.'}});
+$('unit').addEventListener('input',lastHints);$('ref').addEventListener('change',()=>{$('ref').dataset.touched=1});
+$('tSys').addEventListener('change',()=>{tCur=$('tSys').value;local('cwc-tsys',tCur);renderTrends()});
+$('tAdd').addEventListener('click',()=>{const arr=sysTests(tCur);if(!arr.length)return;const last=arr[arr.length-1];clearForm();$('unit').value=last.unit;$('ref').value=last.ref||$('ref').value;lastHints();location.hash='#log';setTimeout(()=>{$('when').scrollIntoView({block:'center'})},50)});
+$('tBody').addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.met;if(!k)return;tMetrics=e.target.checked?[...new Set(tMetrics.concat(k))]:tMetrics.filter(x=>x!==k);local('cwc-tmet',tMetrics);renderTrends()});
+$('tBody').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.classList.contains('i'))return;
+ if(b.dataset.ted){const u=tests.find(x=>x.id===b.dataset.ted);if(u)fill(u)}
+ if(b.dataset.tbase)setBaseline(b.dataset.tbase)});
 $('save').addEventListener('click',save);$('clr').addEventListener('click',clearForm);
 document.querySelectorAll('[data-show]').forEach(b=>b.addEventListener('click',()=>{showAll=b.dataset.show==='all';document.querySelectorAll('[data-show]').forEach(x=>x.classList.toggle('on',x===b));renderOverview()}));
 ['oSort','oFilt'].forEach(k=>$(k).addEventListener('change',renderOverview));$('oFind').addEventListener('input',renderOverview);
