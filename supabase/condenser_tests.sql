@@ -30,6 +30,9 @@ create table if not exists public.condenser_tests (
   compressor text,
   findings text,
   notes text,
+  air_notes text,
+  condensate_lb_per_h numeric,
+  latent_btuh numeric,
   deleted boolean not null default false,
   raw jsonb,
   updated_at timestamptz not null default now()

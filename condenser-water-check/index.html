@@ -79,6 +79,11 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
 button{font:600 15px Inter,sans-serif;min-height:44px;padding:8px 14px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
 button.on,button.pri{background:var(--co);border-color:var(--co);color:#fff}
 .hide{display:none}
+details.opt{border-top:1px dashed var(--line);margin:4px 0 10px;padding-top:4px}
+details.opt>summary{cursor:pointer;min-height:40px;display:flex;align-items:center;gap:8px;font:600 14px Inter,sans-serif;color:var(--co2);list-style:none}
+details.opt>summary::-webkit-details-marker{display:none}
+details.opt>summary::before{content:"+";display:inline-grid;place-items:center;width:18px;height:18px;border:1px solid currentColor;border-radius:4px;font-size:13px;line-height:1}
+details.opt[open]>summary::before{content:"−"}
 .out{border:1px solid var(--line);border-radius:8px;padding:16px 18px;box-shadow:0 1px 2px rgba(10,20,60,.06)}
 .big{font:600 clamp(38px,8vw,56px)/1 "Space Grotesk",sans-serif;white-space:nowrap}
 .big small{font-size:.4em;font-weight:500;color:var(--mut)}
@@ -115,6 +120,12 @@ button.on,button.pri{background:var(--co);border-color:var(--co);color:#fff}
   <div class="row row3"><label>Evap pressure, psig<button type="button" class="i" data-tip="est" aria-label="What is this?">i</button><input id="evP" type="number" inputmode="decimal" step="any"></label>
   <label>Air inlet, °F<input id="airT" type="number" inputmode="decimal" step="any"></label>
   <label>Air inlet RH, %<input id="airRH" type="number" inputmode="decimal" step="any"></label></div>
+  <details class="opt" id="airOpt"><summary>Air-side notes and condensate <span class="mut small" id="airOptSum">optional</span></summary>
+   <label>Air-side notes<textarea id="airNotes" rows="3" placeholder="Coil condition, ice, fans, filters, defrost, door open…"></textarea></label>
+   <p class="small mut" style="margin:2px 0 8px">Condensate<button type="button" class="i" data-tip="cond" aria-label="What is this?">i</button></p>
+   <div class="row row3"><label>Weight, lb<input id="condLb" type="number" inputmode="decimal" step="any" min="0"></label><label>+ oz<input id="condOz" type="number" inputmode="decimal" step="any" min="0"></label><label>Collected over, min<input id="condMin" type="number" inputmode="decimal" step="any" min="0"></label></div>
+   <label>Collected as<select id="condType"><option value="liquid">Water off the coil</option><option value="frost">Frost melted at defrost</option></select></label>
+  </details>
  </fieldset>
  <fieldset><legend>Water side</legend>
   <div class="row"><label>Water in, °F<input id="ewt" type="number" inputmode="decimal" step="any"></label>
@@ -385,7 +396,7 @@ const f1=v=>v==null?'—':v.toFixed(1);
 const f0=v=>v==null?'—':Math.round(v).toLocaleString();
 const COLORS=['#1240e0','#e0476a','#0f9d7a','#f0a400','#7a3ff2','#00a3d9','#c2591d','#5b6b8c'];
 let method='meter',tests=[],cfg={well:null,tSct:95,tApp:8},db=null,canWrite=true;
-const FIELDS0=['unit','ref','when','psig','evP','airT','airRH','dlt','llt','liqP','ewt','lwt','gal','sec','gpmIn','evap','volts','ampA','ampB','ampC','rla','sucP','sucT','wSup','wRet','fGpm','fGal','fSec','ph','leak','offP','offT','notes'];
+const FIELDS0=['unit','ref','when','psig','evP','airT','airRH','airNotes','condLb','condOz','condMin','condType','dlt','llt','liqP','ewt','lwt','gal','sec','gpmIn','evap','volts','ampA','ampB','ampC','rla','sucP','sucT','wSup','wRet','fGpm','fGal','fSec','ph','leak','offP','offT','notes'];
 
 const FIELDS=FIELDS0.filter(k=>document.getElementById(k));
 const TIPS={
@@ -425,6 +436,10 @@ cmp:'Every reading side by side; scroll sideways on a phone. Tick rows to put ju
 when:'Leave blank to use the time you press Save. Fill it in when you enter readings later from paper, so they sort on the right day.',
 tnet:'Each reading at the baseline visit, at the latest visit, and the difference. The baseline is the first reading unless you set another one below.',
 tcharts:'One small chart per reading, so each keeps its own scale. The dashed line is the baseline. Hollow dots are flow estimated from the water rise on visits without a flow reading, assuming the same heat load as the baseline.',
+cond:'Optional. Weigh what drains off the coil over a timed period. The app turns it into lb per hour and latent load: about 1,060 BTU per lb of water, or about 1,204 per lb if it came off as frost melted at defrost. That needs no airflow measurement.',
+latent:'Condensate rate × heat per lb (1,060 BTU/lb as water, 1,204 as frost). The moisture-removal part of the evaporator load.',
+evload:'Heat to water minus compressor heat: the evaporator load the condenser is rejecting. Needs a measured flow plus volts, amps and phase.',
+latshare:'Latent load as a share of the evaporator load from the water side. The rest is sensible (air cooling). If it comes out over 100%, a reading is off.',
 map:'Each dot is a unit: water rise across, approach up. Dot size is flow, colour is its worst finding. Good: big rise, small approach. Too much water: valve set low or not closing. Head too low: raise the setpoint. Fouled or charge: clean the barrel, check subcooling.'};
 const IB=k=>`<button type="button" class="i" data-tip="${k}" aria-label="What is this?">i</button>`;
 function satT(ref,p,col){const r=PT[ref==='R-407C'?'R407C':'R404A'];if(p==null)return null;
@@ -459,6 +474,8 @@ function calc(d){
  o.cr=(sP!=null&&p!=null)?(p+14.7)/(sP+14.7):null;
  const wS=num(d.wSup),wR=num(d.wRet);o.wdp=(wS!=null&&wR!=null)?wS-wR:null;
  const fg=num(d.fGal),fs=num(d.fSec);o.fullGpm=num(d.fGpm)??((fg&&fs)?fg/fs*60:null);
+ {const lb=num(d.condLb)||0,oz=num(d.condOz)||0,mn=num(d.condMin),wt=lb+oz/16;
+  o.condLbh=wt>0&&mn>0?wt/(mn/60):null;o.latent=o.condLbh!=null?o.condLbh*(d.condType==='frost'?1204:1060):null}
  const llt=num(d.llt),lp=num(d.liqP);o.scFrom=lp!=null?'liquid':'discharge';o.scBub=lp!=null?satT(d.ref,lp,1):o.bub;
  o.sc=(o.scBub!=null&&llt!=null)?o.scBub-llt:null;o.hsDrop=(lp!=null&&p!=null)?p-lp:null;
  const oP=num(d.offP),oT=num(d.offT);o.offSat=satP(d.ref,oT,1);o.nc=(oP!=null&&o.offSat!=null)?oP-o.offSat:null;
@@ -496,6 +513,8 @@ function calc(d){
  if(o.imb!=null&&o.imb>10)F.push(['r','Phase imbalance','Current imbalance '+o.imb.toFixed(0)+'% between phases. Check voltage balance and connections, and the motor windings if voltage is balanced.']);
  if(o.td!=null&&o.td>20)F.push(['a','High coil TD','Coil TD '+o.td.toFixed(0)+' °F is high. Check the coil for ice or dirt and the fans. A starved coil cuts load, so it doesn\'t explain high water use.']);
  if(o.td!=null&&o.td<4)F.push(['n','Light evap load','Coil TD '+o.td.toFixed(0)+' °F is small: light load on the evaporator. Most of the water load on this unit is compressor heat.']);
+ o.evLoad=o.thr!=null&&o.compBtu&&m!=='est'?o.thr-o.compBtu:null;o.latShare=o.latent!=null&&o.evLoad>0?o.latent/o.evLoad*100:null;
+ if(o.latent!=null&&o.evLoad!=null&&o.latent>o.evLoad*1.05)F.push(['n','Condensate check off','The condensate shows more latent load than the whole evaporator load from the water side. Recheck the collection time, the weight or the water readings.']);
  if(o.nc!=null&&o.nc<=10)F.push(['g','No non-condensables','Standing pressure matches saturation: no sign of non-condensables.']);
  if(dl!=null&&dl>225)F.push(['r','Hot discharge','Discharge line '+dl.toFixed(0)+' °F is over 225 °F. Don\'t raise head on this one until that\'s sorted.']);
  if(o.floor&&o.gpm!=null)F.push(['n','Flow is a floor','No evaporator load given, so this flow is a floor: actual flow is at least this.']);
@@ -509,7 +528,7 @@ function renderOut(){
  $('oG').innerHTML=(o.gpm==null?'—':(o.floor?'≥ ':'')+o.gpm.toFixed(2))+' <small>gpm</small>';
  const G=[['Water',[['Water rise ΔT',o.dt,v=>f1(v)+' °F','rise'],['Approach',o.app,v=>f1(v)+' °F','app'],['Heat to water',o.thr,v=>f0(v)+' BTU/h','thr'],['Water ΔP',o.wdp,v=>f1(v)+' psi','wdp'],['Valve full open',o.fullGpm,v=>v.toFixed(2)+' gpm'+(o.hr?' ('+o.hr.toFixed(1)+'×)':''),'full'],[o.fouled?'Flow at target, cleaned':'Flow at target',o.newGpm,v=>v.toFixed(2)+' gpm','tflow'],[o.fouled?'Could save, cleaned':'Could save',o.save,v=>v.toFixed(2)+' gpm','save']]],
   ['Refrigerant',[['SCT',o.sct,v=>f1(v)+' °F','sct'],['Bubble / dew',d.ref==='R-407C'&&o.bub!=null?o.bub:null,()=>f0(o.bub)+' / '+f0(o.dew)+' °F','glide'],[o.scFrom==='liquid'?'Subcooling (liquid pressure)':'Subcooling (discharge pressure)',o.sc,v=>f1(v)+' °F','sc'],['Discharge − liquid pressure',o.hsDrop,v=>f1(v)+' psi','hsdrop'],['Suction SST',o.sst,v=>f1(v)+' °F','sst'],['Superheat',o.sh,v=>f1(v)+' °F','sh'],['Compression ratio',o.cr,v=>v.toFixed(1),'cr'],['Standing vs sat.',o.nc,v=>(v>=0?'+':'')+f1(v)+' psi','nc']]],
-  ['Evaporator',[['Evap temp',o.est,v=>f1(v)+' °F','est'],['Coil TD',o.td,v=>f1(v)+' °F','td'],['Air dew point',o.adp,v=>f1(v)+' °F'+(o.est!=null?(o.est<v?(o.est<32?', frosting':', coil wet'):', coil dry'):''),'adp']]],
+  ['Evaporator',[['Condensate',o.condLbh,v=>v.toFixed(2)+' lb/h','cond'],['Latent load',o.latent,v=>f0(v)+' BTU/h','latent'],['Evap load from water side',o.evLoad,v=>f0(v)+' BTU/h','evload'],['Latent share',o.latShare,v=>v.toFixed(0)+'%','latshare'],['Evap temp',o.est,v=>f1(v)+' °F','est'],['Coil TD',o.td,v=>f1(v)+' °F','td'],['Air dew point',o.adp,v=>f1(v)+' °F'+(o.est!=null?(o.est<v?(o.est<32?', frosting':', coil wet'):', coil dry'):''),'adp']]],
   ['Compressor',[['Average amps',o.amps,v=>f1(v)+' A','amps'],['Phase imbalance',o.imb,v=>v.toFixed(1)+'%','imb'],['Amps vs RLA',o.pctRla,v=>v.toFixed(0)+'%','rla'],['Compressor heat',o.compBtu,v=>f0(v)+' BTU/h','cheat'],['Share of water heat',o.share,v=>v.toFixed(0)+'%','share']]]];
  const html=G.map(([h,rows])=>{const r=rows.filter(x=>x[1]!=null);return r.length?`<div class="grp"><h3>${h}</h3><div class="rd">${r.map(([k,v,fm,t])=>`<div><span>${esc(k)}${t?IB(t):''}</span><b>${esc(fm(v))}</b></div>`).join('')}</div></div>`:''}).join('');
  $('oRd').innerHTML=html||'<p class="mut small" style="margin:12px 0">Enter head pressure, water temps and flow to see results.</p>';
@@ -732,6 +751,8 @@ const MET=[
  ['td','Coil TD','°F',(u,o)=>o.td,1],
  ['airT','Air in','°F',u=>num(u.airT),1],
  ['airRH','Air RH','%',u=>num(u.airRH),0],
+ ['condLbh','Condensate','lb/h',(u,o)=>o.condLbh,2],
+ ['latent','Latent load','BTU/h',(u,o)=>o.latent,0],
  ['amps','Average amps','A',(u,o)=>o.amps,1],
  ['imb','Phase imbalance','%',(u,o)=>o.imb,1],
  ['wdp','Water ΔP','psi',(u,o)=>o.wdp,1],
@@ -919,7 +940,7 @@ const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r({c
 // one row of the Supabase table
 const rn=v=>{const x=typeof v==='number'?v:num(v);return x==null||!Number.isFinite(x)?null:Math.round(x*1000)/1000};
 function sbRow(u){const o=calc(u),raw={...u};delete raw._local;
- return {id:u.id,unit:u.unit,tested_at:u.t?new Date(u.t).toISOString():null,refrigerant:u.ref||null,air_in_f:rn(u.airT),air_rh:rn(u.airRH),head_psig:rn(u.psig),liquid_psig:rn(u.liqP),sct_f:rn(o.sct),water_in_f:rn(u.ewt),water_out_f:rn(u.lwt),rise_f:rn(o.dt),gpm:rn(o.gpm),approach_f:rn(o.app),heat_btuh:rn(o.thr),could_save_gpm:rn(o.save),subcool_f:rn(o.sc),suction_psig:rn(u.sucP),superheat_f:rn(o.sh),comp_ratio:rn(o.cr),water_dp_psi:rn(o.wdp),full_open_gpm:rn(o.fullGpm),headroom_x:rn(o.hr),avg_amps:rn(o.amps),imbalance_pct:rn(o.imb),pct_rla:rn(o.pctRla),compressor:o.comp.k,findings:o.flags.map(f=>f[1]).join('; '),notes:u.notes||null,raw,deleted:false,updated_at:new Date().toISOString()}}
+ return {id:u.id,unit:u.unit,tested_at:u.t?new Date(u.t).toISOString():null,refrigerant:u.ref||null,air_in_f:rn(u.airT),air_rh:rn(u.airRH),head_psig:rn(u.psig),liquid_psig:rn(u.liqP),sct_f:rn(o.sct),water_in_f:rn(u.ewt),water_out_f:rn(u.lwt),rise_f:rn(o.dt),gpm:rn(o.gpm),approach_f:rn(o.app),heat_btuh:rn(o.thr),could_save_gpm:rn(o.save),subcool_f:rn(o.sc),suction_psig:rn(u.sucP),superheat_f:rn(o.sh),comp_ratio:rn(o.cr),water_dp_psi:rn(o.wdp),full_open_gpm:rn(o.fullGpm),headroom_x:rn(o.hr),avg_amps:rn(o.amps),imbalance_pct:rn(o.imb),pct_rla:rn(o.pctRla),compressor:o.comp.k,findings:o.flags.map(f=>f[1]).join('; '),notes:u.notes||null,air_notes:u.airNotes||null,condensate_lb_per_h:rn(o.condLbh),latent_btuh:rn(o.latent),raw,deleted:false,updated_at:new Date().toISOString()}}
 
 // standalone: Supabase REST
 const sbHdr=()=>({apikey:SB_KEY,'x-app-key':pass,'Content-Type':'application/json'});
@@ -985,11 +1006,12 @@ async function save(){
  await flush();flushSb();$('saveMsg').textContent=what+(outbox[rec.id]?'. Saved on this phone; it will sync when you\'re back online.':'. Saved and synced.')}
 
 const toLocalInput=t=>{const d=new Date(t);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16)};
-function fill(u){for(const k of FIELDS)$(k).value=u[k]??'';if(u.t)$('when').value=toLocalInput(u.t);setMethod(u.method||'meter');editing=u.id;setSaveLabel();lastHints();renderOut();
+function fill(u){for(const k of FIELDS)$(k).value=u[k]??'';if(!u.condType)$('condType').value='liquid';airOptSync();if(u.t)$('when').value=toLocalInput(u.t);setMethod(u.method||'meter');editing=u.id;setSaveLabel();lastHints();renderOut();
  $('saveMsg').textContent='Editing the test from '+fdt(u.t)+'.';location.hash='#log';setTimeout(()=>$('unit').scrollIntoView({block:'center'}),50)}
-function clearForm(){const keep=$('ref').value;$('f').reset();$('ref').value=keep;$('gal').value=5;editing=null;setSaveLabel();local('cwc-draft',null);lastHints();renderOut();$('saveMsg').textContent=''}
+function clearForm(){const keep=$('ref').value;$('f').reset();$('airOpt').open=false;$('airOptSum').textContent='optional';$('ref').value=keep;$('gal').value=5;editing=null;setSaveLabel();local('cwc-draft',null);lastHints();renderOut();$('saveMsg').textContent=''}
 // last visit's values as hints when the unit already exists
 const HINT=['psig','liqP','llt','dlt','sucP','sucT','evP','airT','airRH','ewt','lwt','wSup','wRet','gpmIn','fGpm','volts','ampA','ampB','ampC','rla'];
+function airOptSync(){const has=['airNotes','condLb','condOz','condMin'].some(k=>$(k).value.trim()!=='');$('airOptSum').textContent=has?'has entries':'optional';if(has)$('airOpt').open=true}
 function lastHints(){const v=$('unit').value.trim(),k=v?slug(v):'',prev=k?tests.filter(t=>uidOf(t)===k&&t.id!==editing).sort((a,b)=>(b.t||0)-(a.t||0))[0]:null;
  for(const f of HINT){const el=$(f);if(!el)continue;el.placeholder=prev&&prev[f]!=null&&prev[f]!==''?'Last '+prev[f]:(f==='liqP'?'Optional':'')}
  $('lastHint').textContent=prev?`${prev.unit} has ${tests.filter(t=>uidOf(t)===k).length} saved reading${tests.filter(t=>uidOf(t)===k).length>1?'s':''}. Last: ${fdt(prev.t)}. Grey hints show last time's values.`:'';
@@ -1035,7 +1057,7 @@ addEventListener('beforeprint',()=>document.querySelectorAll('#rOut .rsec').forE
 $('rCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(reportText());$('rMsg').textContent='Copied. Paste it into an email or a document.'}catch(e){$('rMsg').textContent='Copy was blocked here.'}});
 if(!STANDALONE)$('rPrint').hidden=true;
 $('rPrint').addEventListener('click',()=>{try{window.print()}catch(e){$('rMsg').textContent='Printing isn\'t available here.'}});
-$('unit').addEventListener('input',lastHints);$('ref').addEventListener('change',()=>{$('ref').dataset.touched=1});
+$('unit').addEventListener('input',lastHints);['airNotes','condLb','condOz','condMin'].forEach(k=>$(k).addEventListener('input',airOptSync));$('ref').addEventListener('change',()=>{$('ref').dataset.touched=1});
 $('tSys').addEventListener('change',()=>{tCur=$('tSys').value;local('cwc-tsys',tCur);renderTrends()});
 $('tAdd').addEventListener('click',()=>{const arr=sysTests(tCur);if(!arr.length)return;const last=arr[arr.length-1];clearForm();$('unit').value=last.unit;$('ref').value=last.ref||$('ref').value;lastHints();location.hash='#log';setTimeout(()=>{$('when').scrollIntoView({block:'center'})},50)});
 $('tBody').addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.met;if(!k)return;tMetrics=e.target.checked?[...new Set(tMetrics.concat(k))]:tMetrics.filter(x=>x!==k);local('cwc-tmet',tMetrics);renderTrends()});
@@ -1064,12 +1086,12 @@ $('ovb').addEventListener('click',async e=>{if(e.target.matches('input'))return;
   delAsk=null;delTests([b.dataset.del])}});
 $('sbSend').addEventListener('click',async()=>{if(STANDALONE){$('copyMsg').textContent='Syncing…';await flush();await pull();$('copyMsg').textContent=sbNote||'Synced with the database.';return}if(!mcp){$('copyMsg').textContent='Supabase isn\'t available in this view.';return}for(const t of tests)if(!sbPend[t.id])sbPend[t.id]='up';saveSb();$('copyMsg').textContent='Sending '+Object.keys(sbPend).length+' to Supabase…';await flushSb();$('copyMsg').textContent=sbNote||'All tests are in Supabase (condenser_tests).'});
 $('copy').addEventListener('click',async()=>{
- const h=['unit','tested','refrigerant','air_in_F','air_rh','psig','liquid_psig','sct_F','water_in_F','water_out_F','dT_F','gpm','approach_F','heat_btuh','save_gpm','evap_psig','evap_F','coil_td_F','suction_psig','superheat_F','comp_ratio','water_dP_psi','full_open_gpm','headroom_x','avg_amps','imbalance_pct','subcooling_F','amps_pct_rla','compressor','findings','notes'];
+ const h=['unit','tested','refrigerant','air_in_F','air_rh','psig','liquid_psig','sct_F','water_in_F','water_out_F','dT_F','gpm','approach_F','heat_btuh','save_gpm','evap_psig','evap_F','coil_td_F','suction_psig','superheat_F','comp_ratio','water_dP_psi','full_open_gpm','headroom_x','avg_amps','imbalance_pct','subcooling_F','amps_pct_rla','compressor','findings','notes','condensate_lb_per_h','latent_btuh','air_notes'];
  const q=v=>{v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
- const lines=[h.join(',')].concat(ovRows.map(({u,o})=>[u.unit,u.t?new Date(u.t).toLocaleString():'',u.ref,u.airT,u.airRH,u.psig,u.liqP,o.sct?.toFixed(1),u.ewt,u.lwt,o.dt?.toFixed(1),o.gpm?.toFixed(2),o.app?.toFixed(1),o.thr?.toFixed(0),o.save?.toFixed(2),u.evP,o.est?.toFixed(1),o.td?.toFixed(1),u.sucP,o.sh?.toFixed(1),o.cr?.toFixed(1),o.wdp?.toFixed(1),o.fullGpm?.toFixed(2),o.hr?.toFixed(1),o.amps?.toFixed(1),o.imb?.toFixed(1),o.sc?.toFixed(1),o.pctRla?.toFixed(0),o.comp.k,o.flags.map(f=>f[1]).join('; '),u.notes].map(q).join(',')));
+ const lines=[h.join(',')].concat(ovRows.map(({u,o})=>[u.unit,u.t?new Date(u.t).toLocaleString():'',u.ref,u.airT,u.airRH,u.psig,u.liqP,o.sct?.toFixed(1),u.ewt,u.lwt,o.dt?.toFixed(1),o.gpm?.toFixed(2),o.app?.toFixed(1),o.thr?.toFixed(0),o.save?.toFixed(2),u.evP,o.est?.toFixed(1),o.td?.toFixed(1),u.sucP,o.sh?.toFixed(1),o.cr?.toFixed(1),o.wdp?.toFixed(1),o.fullGpm?.toFixed(2),o.hr?.toFixed(1),o.amps?.toFixed(1),o.imb?.toFixed(1),o.sc?.toFixed(1),o.pctRla?.toFixed(0),o.comp.k,o.flags.map(f=>f[1]).join('; '),u.notes,o.condLbh?.toFixed(2),o.latent?.toFixed(0),u.airNotes].map(q).join(',')));
  try{await navigator.clipboard.writeText(lines.join('\n'));$('copyMsg').textContent='Copied '+ovRows.length+' rows, as shown.'}catch(e){$('copyMsg').textContent='Copy was blocked here.'}});
 
-const dr=local('cwc-draft');if(dr){for(const k of FIELDS)if(dr[k]!=null)$(k).value=dr[k];setMethod(dr.method||'meter')}
+const dr=local('cwc-draft');if(dr){for(const k of FIELDS)if(dr[k]!=null)$(k).value=dr[k];airOptSync();setMethod(dr.method||'meter')}
 const lc=local('cwc-cfg');if(lc){cfg=lc;$('well').value=lc.well??'';$('tSct').value=lc.tSct??95;$('tApp').value=lc.tApp??8}
 for(const u of (local('cwc-tests')||[]).concat((local('cwc-units')||[]).map(u=>({...u,uid:slug(u.unit||''),id:slug(u.unit||'')+'~'+(u.t||0)})))){const c={...u};delete c._local;outbox[c.id]=c}
 local('cwc-tests',null);local('cwc-units',null);saveOut();merge();
