@@ -1,5 +1,5 @@
 // Offline support: serve the saved copy first, refresh it in the background when online.
-const CACHE = 'cwc-v8';
+const CACHE = 'cwc-v9';
 const CORE = ['./', './index.html', './manifest.webmanifest'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));

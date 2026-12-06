@@ -8,6 +8,7 @@ create table if not exists public.condenser_tests (
   air_in_f numeric,
   air_rh numeric,
   head_psig numeric,
+  liquid_psig numeric,
   sct_f numeric,
   water_in_f numeric,
   water_out_f numeric,

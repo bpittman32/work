@@ -102,11 +102,12 @@ button.on,button.pri{background:var(--co);border-color:var(--co);color:#fff}
   <label>Refrigerant<select id="ref"><option>R-404A</option><option>R-407C</option></select></label></div>
  </fieldset>
  <fieldset><legend>Refrigerant side</legend>
-  <div class="row"><label>Head pressure, psig<input id="psig" type="number" inputmode="decimal" step="any"></label>
+  <div class="row"><label>Discharge pressure, psig<input id="psig" type="number" inputmode="decimal" step="any"></label>
+  <label>Liquid pressure, psig<button type="button" class="i" data-tip="liqp" aria-label="What is this?">i</button><input id="liqP" type="number" inputmode="decimal" step="any" placeholder="Optional"></label>
   <label>Liquid line temp, °F<button type="button" class="i" data-tip="sc" aria-label="What is this?">i</button><input id="llt" type="number" inputmode="decimal" step="any"></label>
+  <label>Discharge line temp, °F<input id="dlt" type="number" inputmode="decimal" step="any"></label>
   <label>Suction pressure, psig<input id="sucP" type="number" inputmode="decimal" step="any"></label>
   <label>Suction line temp, °F<input id="sucT" type="number" inputmode="decimal" step="any"></label></div>
-  <label>Discharge line temp, °F<input id="dlt" type="number" inputmode="decimal" step="any"></label>
  </fieldset>
  <fieldset><legend>Evaporator side</legend>
   <div class="row row3"><label>Evap pressure, psig<button type="button" class="i" data-tip="est" aria-label="What is this?">i</button><input id="evP" type="number" inputmode="decimal" step="any"></label>
@@ -350,7 +351,7 @@ const f1=v=>v==null?'—':v.toFixed(1);
 const f0=v=>v==null?'—':Math.round(v).toLocaleString();
 const COLORS=['#1240e0','#e0476a','#0f9d7a','#f0a400','#7a3ff2','#00a3d9','#c2591d','#5b6b8c'];
 let method='meter',tests=[],cfg={well:null,tSct:95,tApp:8},db=null,canWrite=true;
-const FIELDS0=['unit','ref','psig','evP','airT','airRH','dlt','llt','ewt','lwt','gal','sec','gpmIn','evap','volts','ampA','ampB','ampC','rla','sucP','sucT','wSup','wRet','fGpm','fGal','fSec','ph','leak','offP','offT','notes'];
+const FIELDS0=['unit','ref','psig','evP','airT','airRH','dlt','llt','liqP','ewt','lwt','gal','sec','gpmIn','evap','volts','ampA','ampB','ampC','rla','sucP','sucT','wSup','wRet','fGpm','fGal','fSec','ph','leak','offP','offT','notes'];
 
 const FIELDS=FIELDS0.filter(k=>document.getElementById(k));
 const TIPS={
@@ -367,7 +368,9 @@ tflow:'Flow this unit would need with the valve raised until SCT reaches your ta
 save:'Today\'s flow minus the flow at target.',
 sct:'Saturated condensing temperature: head pressure converted on the PT chart. For R-407C, the midpoint of bubble and dew.',
 glide:'R-407C condenses over a range. Bubble is where it\'s all liquid, dew where it starts to condense.',
-sc:'Bubble-point temperature minus liquid line temp. Over about 15 °F with a large approach suggests overcharge backing liquid up in the barrel.',
+sc:'Bubble-point temperature at the liquid pressure (or the discharge pressure if no liquid pressure is entered), minus the liquid line temp. Discharge pressure reads a few psi high, so subcooling from it runs a degree or two high. Over about 15 °F with a large approach suggests overcharge backing liquid up in the barrel.',
+liqp:'Optional. Pressure at the barrel outlet or king valve, if you have a gauge on it. When entered, subcooling uses it; when blank, subcooling uses the discharge pressure.',
+hsdrop:'Pressure drop from the compressor discharge to the liquid line: discharge line plus barrel. Usually a few psi; a big drop points to a restriction.',
 sst:'Suction pressure at the compressor converted to saturation temperature (dew point).',
 sh:'Suction line temp minus suction SST. Under 8 °F risks liquid floodback; over 50 °F drives discharge temperature up. The liquid quench controls it.',
 cr:'Absolute discharge pressure over absolute suction pressure. It climbs at cold test conditions.',
@@ -419,7 +422,8 @@ function calc(d){
  o.cr=(sP!=null&&p!=null)?(p+14.7)/(sP+14.7):null;
  const wS=num(d.wSup),wR=num(d.wRet);o.wdp=(wS!=null&&wR!=null)?wS-wR:null;
  const fg=num(d.fGal),fs=num(d.fSec);o.fullGpm=num(d.fGpm)??((fg&&fs)?fg/fs*60:null);
- const llt=num(d.llt);o.sc=(o.bub!=null&&llt!=null)?o.bub-llt:null;
+ const llt=num(d.llt),lp=num(d.liqP);o.scFrom=lp!=null?'liquid':'discharge';o.scBub=lp!=null?satT(d.ref,lp,1):o.bub;
+ o.sc=(o.scBub!=null&&llt!=null)?o.scBub-llt:null;o.hsDrop=(lp!=null&&p!=null)?p-lp:null;
  const oP=num(d.offP),oT=num(d.offT);o.offSat=satP(d.ref,oT,1);o.nc=(oP!=null&&o.offSat!=null)?oP-o.offSat:null;
  const rla=num(d.rla),amps=o.amps,dl=num(d.dlt);
  o.pctRla=(rla&&amps)?amps/rla*100:null;
@@ -467,7 +471,7 @@ function renderOut(){
  const d=readForm(),o=calc(d);
  $('oG').innerHTML=(o.gpm==null?'—':(o.floor?'≥ ':'')+o.gpm.toFixed(2))+' <small>gpm</small>';
  const G=[['Water',[['Water rise ΔT',o.dt,v=>f1(v)+' °F','rise'],['Approach',o.app,v=>f1(v)+' °F','app'],['Heat to water',o.thr,v=>f0(v)+' BTU/h','thr'],['Water ΔP',o.wdp,v=>f1(v)+' psi','wdp'],['Valve full open',o.fullGpm,v=>v.toFixed(2)+' gpm'+(o.hr?' ('+o.hr.toFixed(1)+'×)':''),'full'],[o.fouled?'Flow at target, cleaned':'Flow at target',o.newGpm,v=>v.toFixed(2)+' gpm','tflow'],[o.fouled?'Could save, cleaned':'Could save',o.save,v=>v.toFixed(2)+' gpm','save']]],
-  ['Refrigerant',[['SCT',o.sct,v=>f1(v)+' °F','sct'],['Bubble / dew',d.ref==='R-407C'&&o.bub!=null?o.bub:null,()=>f0(o.bub)+' / '+f0(o.dew)+' °F','glide'],['Subcooling',o.sc,v=>f1(v)+' °F','sc'],['Suction SST',o.sst,v=>f1(v)+' °F','sst'],['Superheat',o.sh,v=>f1(v)+' °F','sh'],['Compression ratio',o.cr,v=>v.toFixed(1),'cr'],['Standing vs sat.',o.nc,v=>(v>=0?'+':'')+f1(v)+' psi','nc']]],
+  ['Refrigerant',[['SCT',o.sct,v=>f1(v)+' °F','sct'],['Bubble / dew',d.ref==='R-407C'&&o.bub!=null?o.bub:null,()=>f0(o.bub)+' / '+f0(o.dew)+' °F','glide'],[o.scFrom==='liquid'?'Subcooling (liquid pressure)':'Subcooling (discharge pressure)',o.sc,v=>f1(v)+' °F','sc'],['Discharge − liquid pressure',o.hsDrop,v=>f1(v)+' psi','hsdrop'],['Suction SST',o.sst,v=>f1(v)+' °F','sst'],['Superheat',o.sh,v=>f1(v)+' °F','sh'],['Compression ratio',o.cr,v=>v.toFixed(1),'cr'],['Standing vs sat.',o.nc,v=>(v>=0?'+':'')+f1(v)+' psi','nc']]],
   ['Evaporator',[['Evap temp',o.est,v=>f1(v)+' °F','est'],['Coil TD',o.td,v=>f1(v)+' °F','td'],['Air dew point',o.adp,v=>f1(v)+' °F'+(o.est!=null?(o.est<v?(o.est<32?', frosting':', coil wet'):', coil dry'):''),'adp']]],
   ['Compressor',[['Average amps',o.amps,v=>f1(v)+' A','amps'],['Phase imbalance',o.imb,v=>v.toFixed(1)+'%','imb'],['Amps vs RLA',o.pctRla,v=>v.toFixed(0)+'%','rla'],['Compressor heat',o.compBtu,v=>f0(v)+' BTU/h','cheat'],['Share of water heat',o.share,v=>v.toFixed(0)+'%','share']]]];
  const html=G.map(([h,rows])=>{const r=rows.filter(x=>x[1]!=null);return r.length?`<div class="grp"><h3>${h}</h3><div class="rd">${r.map(([k,v,fm,t])=>`<div><span>${esc(k)}${t?IB(t):''}</span><b>${esc(fm(v))}</b></div>`).join('')}</div></div>`:''}).join('');
@@ -798,7 +802,7 @@ const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r({c
 // one row of the Supabase table
 const rn=v=>{const x=typeof v==='number'?v:num(v);return x==null||!Number.isFinite(x)?null:Math.round(x*1000)/1000};
 function sbRow(u){const o=calc(u),raw={...u};delete raw._local;
- return {id:u.id,unit:u.unit,tested_at:u.t?new Date(u.t).toISOString():null,refrigerant:u.ref||null,air_in_f:rn(u.airT),air_rh:rn(u.airRH),head_psig:rn(u.psig),sct_f:rn(o.sct),water_in_f:rn(u.ewt),water_out_f:rn(u.lwt),rise_f:rn(o.dt),gpm:rn(o.gpm),approach_f:rn(o.app),heat_btuh:rn(o.thr),could_save_gpm:rn(o.save),subcool_f:rn(o.sc),suction_psig:rn(u.sucP),superheat_f:rn(o.sh),comp_ratio:rn(o.cr),water_dp_psi:rn(o.wdp),full_open_gpm:rn(o.fullGpm),headroom_x:rn(o.hr),avg_amps:rn(o.amps),imbalance_pct:rn(o.imb),pct_rla:rn(o.pctRla),compressor:o.comp.k,findings:o.flags.map(f=>f[1]).join('; '),notes:u.notes||null,raw,deleted:false,updated_at:new Date().toISOString()}}
+ return {id:u.id,unit:u.unit,tested_at:u.t?new Date(u.t).toISOString():null,refrigerant:u.ref||null,air_in_f:rn(u.airT),air_rh:rn(u.airRH),head_psig:rn(u.psig),liquid_psig:rn(u.liqP),sct_f:rn(o.sct),water_in_f:rn(u.ewt),water_out_f:rn(u.lwt),rise_f:rn(o.dt),gpm:rn(o.gpm),approach_f:rn(o.app),heat_btuh:rn(o.thr),could_save_gpm:rn(o.save),subcool_f:rn(o.sc),suction_psig:rn(u.sucP),superheat_f:rn(o.sh),comp_ratio:rn(o.cr),water_dp_psi:rn(o.wdp),full_open_gpm:rn(o.fullGpm),headroom_x:rn(o.hr),avg_amps:rn(o.amps),imbalance_pct:rn(o.imb),pct_rla:rn(o.pctRla),compressor:o.comp.k,findings:o.flags.map(f=>f[1]).join('; '),notes:u.notes||null,raw,deleted:false,updated_at:new Date().toISOString()}}
 
 // standalone: Supabase REST
 const sbHdr=()=>({apikey:SB_KEY,'x-app-key':pass,'Content-Type':'application/json'});
@@ -928,9 +932,9 @@ $('ovb').addEventListener('click',async e=>{if(e.target.matches('input'))return;
   delAsk=null;delTests([b.dataset.del])}});
 $('sbSend').addEventListener('click',async()=>{if(STANDALONE){$('copyMsg').textContent='Syncing…';await flush();await pull();$('copyMsg').textContent=sbNote||'Synced with the database.';return}if(!mcp){$('copyMsg').textContent='Supabase isn\'t available in this view.';return}for(const t of tests)if(!sbPend[t.id])sbPend[t.id]='up';saveSb();$('copyMsg').textContent='Sending '+Object.keys(sbPend).length+' to Supabase…';await flushSb();$('copyMsg').textContent=sbNote||'All tests are in Supabase (condenser_tests).'});
 $('copy').addEventListener('click',async()=>{
- const h=['unit','tested','refrigerant','air_in_F','air_rh','psig','sct_F','water_in_F','water_out_F','dT_F','gpm','approach_F','heat_btuh','save_gpm','evap_psig','evap_F','coil_td_F','suction_psig','superheat_F','comp_ratio','water_dP_psi','full_open_gpm','headroom_x','avg_amps','imbalance_pct','subcooling_F','amps_pct_rla','compressor','findings','notes'];
+ const h=['unit','tested','refrigerant','air_in_F','air_rh','psig','liquid_psig','sct_F','water_in_F','water_out_F','dT_F','gpm','approach_F','heat_btuh','save_gpm','evap_psig','evap_F','coil_td_F','suction_psig','superheat_F','comp_ratio','water_dP_psi','full_open_gpm','headroom_x','avg_amps','imbalance_pct','subcooling_F','amps_pct_rla','compressor','findings','notes'];
  const q=v=>{v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
- const lines=[h.join(',')].concat(ovRows.map(({u,o})=>[u.unit,u.t?new Date(u.t).toLocaleString():'',u.ref,u.airT,u.airRH,u.psig,o.sct?.toFixed(1),u.ewt,u.lwt,o.dt?.toFixed(1),o.gpm?.toFixed(2),o.app?.toFixed(1),o.thr?.toFixed(0),o.save?.toFixed(2),u.evP,o.est?.toFixed(1),o.td?.toFixed(1),u.sucP,o.sh?.toFixed(1),o.cr?.toFixed(1),o.wdp?.toFixed(1),o.fullGpm?.toFixed(2),o.hr?.toFixed(1),o.amps?.toFixed(1),o.imb?.toFixed(1),o.sc?.toFixed(1),o.pctRla?.toFixed(0),o.comp.k,o.flags.map(f=>f[1]).join('; '),u.notes].map(q).join(',')));
+ const lines=[h.join(',')].concat(ovRows.map(({u,o})=>[u.unit,u.t?new Date(u.t).toLocaleString():'',u.ref,u.airT,u.airRH,u.psig,u.liqP,o.sct?.toFixed(1),u.ewt,u.lwt,o.dt?.toFixed(1),o.gpm?.toFixed(2),o.app?.toFixed(1),o.thr?.toFixed(0),o.save?.toFixed(2),u.evP,o.est?.toFixed(1),o.td?.toFixed(1),u.sucP,o.sh?.toFixed(1),o.cr?.toFixed(1),o.wdp?.toFixed(1),o.fullGpm?.toFixed(2),o.hr?.toFixed(1),o.amps?.toFixed(1),o.imb?.toFixed(1),o.sc?.toFixed(1),o.pctRla?.toFixed(0),o.comp.k,o.flags.map(f=>f[1]).join('; '),u.notes].map(q).join(',')));
  try{await navigator.clipboard.writeText(lines.join('\n'));$('copyMsg').textContent='Copied '+ovRows.length+' rows, as shown.'}catch(e){$('copyMsg').textContent='Copy was blocked here.'}});
 
 const dr=local('cwc-draft');if(dr){for(const k of FIELDS)if(dr[k]!=null)$(k).value=dr[k];setMethod(dr.method||'meter')}
