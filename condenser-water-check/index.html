@@ -347,6 +347,60 @@ td button{min-height:36px;padding:4px 10px;font-size:13px}
   </div>
  </div>
 </div>
+<style>
+.kres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:2px 0 10px}
+.kres>div{border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.kres .kl{font-size:12.5px;color:var(--mut)}
+.kres .kv{font:600 26px/1.1 "Space Grotesk",sans-serif;white-space:nowrap}
+.kres .kt{font-size:12.5px;line-height:1.35}
+.kres .ok{color:var(--grn)}.kres .hi,.kres .lo{color:var(--red)}.kres .na{color:var(--mut)}
+@media(max-width:600px){.kres{grid-template-columns:1fr 1fr}.kres>div:last-child:nth-child(odd){grid-column:1/-1}}
+.ksteps{font-size:14px}.ksteps td,.ksteps th{white-space:nowrap}
+.dirseg{display:flex;gap:6px;margin-bottom:10px}.dirseg button{flex:1}
+</style>
+<div class="blk" id="kBlk"><h2>Charge check<button type="button" class="i" data-tip="kchk" aria-label="What is this?">i</button></h2>
+<div class="cgrid">
+ <div>
+  <fieldset><legend>System</legend>
+   <label>Unit ID<input id="kSys" list="unitList" autocomplete="off" placeholder="Pick or type a system"></label>
+   <p class="small mut" id="kSysHint" style="margin:-4px 0 10px"></p>
+  </fieldset>
+  <fieldset><legend>High side</legend>
+   <div class="row"><label>Discharge pressure, psig<input id="kPsig" type="number" inputmode="decimal" step="any"></label>
+   <label>Liquid pressure, psig<input id="kLiqP" type="number" inputmode="decimal" step="any" placeholder="Optional"></label>
+   <label>Liquid line temp, °F<input id="kLlt" type="number" inputmode="decimal" step="any"></label>
+   <label>Discharge line temp, °F<input id="kDlt" type="number" inputmode="decimal" step="any"></label></div>
+  </fieldset>
+  <fieldset><legend>Low side</legend>
+   <div class="row"><label>Suction pressure, psig<input id="kSucP" type="number" inputmode="decimal" step="any"></label>
+   <label>Suction line temp, °F<input id="kSucT" type="number" inputmode="decimal" step="any"></label>
+   <label>Evap pressure, psig<input id="kEvP" type="number" inputmode="decimal" step="any" placeholder="For TXV superheat"></label>
+   <label>Evap outlet temp, °F<button type="button" class="i" data-tip="kevout" aria-label="What is this?">i</button><input id="kEvOut" type="number" inputmode="decimal" step="any" placeholder="For TXV superheat"></label></div>
+  </fieldset>
+  <details class="opt" id="kWat"><summary>Water side <span class="mut small">optional, shows the effect on flow</span></summary>
+   <div class="row row3"><label>Water in, °F<input id="kEwt" type="number" inputmode="decimal" step="any"></label><label>Water out, °F<input id="kLwt" type="number" inputmode="decimal" step="any"></label><label>Flow, gpm<input id="kGpm" type="number" inputmode="decimal" step="any"></label></div>
+  </details>
+ </div>
+ <div>
+  <div class="epr" aria-live="polite">
+   <div class="kres" id="kRes"></div>
+   <div id="kVerdict"></div>
+   <p class="small mut" id="kTarget" style="margin:8px 0 0"></p>
+  </div>
+  <fieldset style="margin-top:16px"><legend>Charge change<button type="button" class="i" data-tip="klog" aria-label="What is this?">i</button></legend>
+   <div class="dirseg" role="group" aria-label="Removed or added"><button type="button" data-kdir="rem" class="on">Removed</button><button type="button" data-kdir="add">Added</button><button type="button" data-kdir="none">No change</button></div>
+   <div class="row" id="kAmt"><label>lb<input id="kLb" type="number" inputmode="decimal" step="any" min="0"></label><label>oz<input id="kOz" type="number" inputmode="decimal" step="any" min="0"></label></div>
+   <details class="opt" id="kNameD"><summary>Nameplate charge <span class="mut small" id="kNameSum">optional</span></summary>
+    <div class="row"><label>lb<input id="kNLb" type="number" inputmode="decimal" step="any" min="0"></label><label>oz<input id="kNOz" type="number" inputmode="decimal" step="any" min="0"></label></div>
+   </details>
+   <div class="acts"><button type="button" class="pri" id="kSave">Save this step</button><button type="button" id="kClr">Clear readings</button></div>
+   <p class="small mut" id="kMsg"></p>
+  </fieldset>
+ </div>
+</div>
+<div class="blk" id="kStepsBlk"><h2 id="kStepsH">Charge log</h2><div id="kSteps"></div></div>
+</div>
+
 <details class="opt chk" id="cChk"><summary>Checking the charge on these systems</summary>
  <ol>
   <li>Run the EPR in manual at its setting for the condition and let the system settle 15 minutes.</li>
@@ -463,6 +517,9 @@ evload:'Heat to water minus compressor heat: the evaporator load the condenser i
 latshare:'Latent load as a share of the evaporator load from the water side. The rest is sensible (air cooling). If it comes out over 100%, a reading is off.',
 ctd:'How much colder than the room air the coil must run to pull heat out of it. 10–20 °F is typical; 15 °F is the default.',
 cice:'The coldest you want the coil in a warm room. About 30 °F keeps it right around freezing for full capacity without icing up (70 psig on R-404A).',
+kchk:'Live charge check for the system in front of you. Subcooling is judged against a target for the room condition at the top: 5–10 °F at the warm end, 8–15 °F at moderate conditions, none at the cold end where a correct charge runs high. TXV superheat and superheat at the compressor tell an overcharge apart from a restriction or a TXV problem.',
+kevout:'Temperature of the suction line right at the evaporator outlet, at the TXV bulb. With the evap pressure it gives TXV superheat: about 6–12 °F is normal.',
+klog:'Each saved step is a dated reading for the system, with the charge removed or added. The log keeps a running total, and Trends can chart it against subcooling, head pressure and flow. The nameplate charge is optional; with it the log shows about how much is in the system now.',
 map:'Each dot is a unit: water rise across, approach up. Dot size is flow, colour is its worst finding. Good: big rise, small approach. Too much water: valve set low or not closing. Head too low: raise the setpoint. Fouled or charge: clean the barrel, check subcooling.'};
 const IB=k=>`<button type="button" class="i" data-tip="${k}" aria-label="What is this?">i</button>`;
 const REFS=['R-404A','R-407C','R-134a','R-410A'];
@@ -496,6 +553,7 @@ function calc(d){
  o.td=(o.est!=null&&aT!=null)?aT-o.est:null;
  if(aT!=null&&rh>0&&rh<=100){const c=(aT-32)/1.8,g=Math.log(rh/100)+17.625*c/(243.04+c);o.adp=243.04*g/(17.625-g)*1.8+32}else o.adp=null;
  const sP=num(d.sucP),sTm=num(d.sucT);o.sst=satT(d.ref,sP,2);o.sh=(o.sst!=null&&sTm!=null)?sTm-o.sst:null;
+ {const eo=num(d.evOutT),es=satT(d.ref,num(d.evP),2);o.evsh=(es!=null&&eo!=null)?eo-es:null}
  o.cr=(sP!=null&&p!=null)?(p+14.7)/(sP+14.7):null;
  const wS=num(d.wSup),wR=num(d.wRet);o.wdp=(wS!=null&&wR!=null)?wS-wR:null;
  const fg=num(d.fGal),fs=num(d.fSec);o.fullGpm=num(d.fGpm)??((fg&&fs)?fg/fs*60:null);
@@ -535,6 +593,8 @@ function calc(d){
  if(o.fullGpm!=null&&o.gpm){const hr=o.fullGpm/o.gpm;o.hr=hr;F.push([hr<1.3?'r':hr<2?'a':'g',hr<1.3?'Little valve headroom':hr<2?'Limited valve headroom':'Good valve headroom','Valve full open gives '+o.fullGpm.toFixed(1)+' gpm, '+hr.toFixed(1)+'× what it uses now.'+(hr<1.3?' It will run short at hotter test conditions.':hr<2?' Tight at the hottest conditions.':'')])}
  if(o.sh!=null&&o.sh<8)F.push(['a','Low superheat','Suction superheat at the compressor is '+o.sh.toFixed(0)+' °F. Risk of liquid floodback: check the liquid quench valve.']);
  if(o.sh!=null&&o.sh>50)F.push(['a','High superheat','Suction superheat '+o.sh.toFixed(0)+' °F is high. That pushes discharge temperature up: check the quench valve is feeding.']);
+ if(o.evsh!=null&&o.evsh<4)F.push(['a','Low TXV superheat','TXV superheat '+o.evsh.toFixed(0)+' °F: the valve is overfeeding or the load is light. Check the TXV and its bulb.']);
+ if(o.evsh!=null&&o.evsh>15)F.push(['a','High TXV superheat','TXV superheat '+o.evsh.toFixed(0)+' °F: the coil is starved. Low charge, a restriction, or the TXV.']);
  if(o.imb!=null&&o.imb>10)F.push(['r','Phase imbalance','Current imbalance '+o.imb.toFixed(0)+'% between phases. Check voltage balance and connections, and the motor windings if voltage is balanced.']);
  if(o.td!=null&&o.td>20)F.push(['a','High coil TD','Coil TD '+o.td.toFixed(0)+' °F is high. Check the coil for ice or dirt and the fans. A starved coil cuts load, so it doesn\'t explain high water use.']);
  if(o.td!=null&&o.td<4)F.push(['n','Light evap load','Coil TD '+o.td.toFixed(0)+' °F is small: light load on the evaporator. Most of the water load on this unit is compressor heat.']);
@@ -598,6 +658,8 @@ const FIX={
  'High superheat':'High suction superheat pushes discharge temperature up. Check the quench valve is feeding.',
  'High coil TD':'Evaporator coil TD is high. Check the coil for ice or dirt, and the fans.',
  'Heat balance off':'The readings don\'t add up. Re-take the water temps and flow.',
+ 'Low TXV superheat':'TXV is overfeeding or the load is light. Check the TXV and its bulb before touching the charge.',
+ 'High TXV superheat':'Coil is starved. Check for low charge, a restriction, or the TXV.',
  'Flow is a floor':'Flow was estimated without a meter reading. Measure it to confirm.'};
 const SEV={r:0,a:1,n:2,g:3};
 const dd=t=>{if(!t)return '—';const d=new Date(t);return d.toLocaleDateString([],d.getFullYear()===new Date().getFullYear()?{month:'short',day:'numeric'}:{year:'numeric',month:'short',day:'numeric'})};
@@ -771,6 +833,8 @@ const MET=[
  ['dlt','Discharge line temp','°F',u=>num(u.dlt),1],
  ['sucP','Suction pressure','psig',u=>num(u.sucP),0],
  ['sh','Superheat','°F',(u,o)=>o.sh,1],
+ ['evsh','TXV superheat','°F',(u,o)=>o.evsh,1],
+ ['chg','Charge change (running)','lb',null,2],
  ['cr','Compression ratio','',(u,o)=>o.cr,1],
  ['evP','Evap pressure','psig',u=>num(u.evP),0],
  ['td','Coil TD','°F',(u,o)=>o.td,1],
@@ -788,7 +852,7 @@ function baseOf(arr){return arr.find(t=>t.isBase)||arr[0]}
 // On visits without a flow reading: same heat load assumed, so flow ≈ baseline flow × baseline rise / today's rise.
 function flowOf(t,base){const o=calc(t);if(o.gpm!=null)return {v:o.gpm,est:false};
  const ob=calc(base);if(ob.gpm!=null&&ob.dt>0&&o.dt>0&&base.method!=='est')return {v:ob.gpm*ob.dt/o.dt,est:true};return {v:null,est:false}}
-function metricVal(m,t,base){if(m[0]==='gpm')return flowOf(t,base);return {v:m[3](t,calc(t)),est:false}}
+function metricVal(m,t,base){if(m[0]==='chg'){const arr=sysTests(uidOf(t));if(!arr.some(hasChg))return {v:null,est:false};return {v:arr.filter(x=>(x.t||0)<=(t.t||0)).reduce((s,x)=>s+chgOzOf(x),0)/16,est:false}}if(m[0]==='gpm')return flowOf(t,base);return {v:m[3](t,calc(t)),est:false}}
 const fmtv=(v,dp)=>v==null?'—':v.toFixed(dp);
 
 function renderTrends(){if($('vTr').hidden)return;
@@ -854,7 +918,67 @@ function renderCharge(){if($('vChg').hidden)return;
  $('cOut').innerHTML=p==null?'—':p<0?`${(-p*2.036).toFixed(1)} <small>inHg vacuum</small>`:`${p.toFixed(p<20?1:0)} <small>psig</small>`;
  $('cCoil').textContent=coil==null?'Enter the room air inlet temperature.':`Coil about ${coil.toFixed(0)} °F (saturation at that pressure)${ptKey(ref)==='R407C'?', midpoint of the R-407C glide':''}.`;
  $('cWhy').textContent=why+(p!=null&&p<0?' That pressure is below atmospheric: check the compressor and EPR are rated to run in a vacuum.':'');
- $('cNear').textContent=coil==null?'':`Coil 5 °F colder: ${fmtP(eprFor(ref,coil-5))} · 5 °F warmer: ${fmtP(eprFor(ref,coil+5))}. Saturation pressures${ptKey(ref)==='R407C'?', midpoint of the glide':''}.`}
+ $('cNear').textContent=coil==null?'':`Coil 5 °F colder: ${fmtP(eprFor(ref,coil-5))} · 5 °F warmer: ${fmtP(eprFor(ref,coil+5))}. Saturation pressures${ptKey(ref)==='R407C'?', midpoint of the glide':''}.`;kStatus();}
+
+// ---- charge check + charge log ---------------------------------------------
+const KF={kPsig:'psig',kLiqP:'liqP',kLlt:'llt',kDlt:'dlt',kSucP:'sucP',kSucT:'sucT',kEvP:'evP',kEvOut:'evOutT',kEwt:'ewt',kLwt:'lwt',kGpm:'gpmIn'};
+let kDir=local('cwc-kdir')||'rem';
+const chgOzOf=t=>{if(!t.chgDir||t.chgDir==='none')return 0;const z=(num(t.chgLb)||0)*16+(num(t.chgOz)||0);return t.chgDir==='add'?z:-z};
+const hasChg=t=>!!t.chgDir;
+function fmtLbOz(oz,signed){if(oz==null)return '—';const a=Math.abs(oz);let lb=Math.floor(a/16),o=Math.round((a-lb*16)*10)/10;if(o>=16){lb++;o=0}
+ return (signed?(oz<0?'−':oz>0?'+':''):'')+lb+' lb '+(Number.isInteger(o)?o:o.toFixed(1))+' oz'}
+const kCond=air=>air==null?'unknown':air>=80?'warm':air>=40?'moderate':'cold';
+function kRecord(){const r={ref:$('cRef').value,airT:$('cAir').value,method:'meter'};for(const[id,k]of Object.entries(KF))r[k]=$(id).value;return r}
+function kStatus(){
+ const d=kRecord(),o=calc(d),air=num($('cAir').value),cond=kCond(air);
+ const scT=cond==='warm'?[5,10]:cond==='moderate'?[8,15]:null;
+ const box=(lab,v,unit,cls,txt)=>`<div><div class="kl">${lab}</div><div class="kv ${cls}">${v==null?'—':(Math.abs(v)<0.05?0:v).toFixed(1)+' '+unit}</div><div class="kt ${cls}">${esc(txt)}</div></div>`;
+ let scC='na',scTx='Needs discharge (or liquid) pressure and liquid line temp';
+ if(o.sc!=null){if(!scT){scC='na';scTx='Cold end: runs high on a correct charge'}else if(o.sc>scT[1]+2){scC='hi';scTx='High for this condition'}else if(o.sc<Math.max(3,scT[0]-2)){scC='lo';scTx='Low for this condition'}else{scC='ok';scTx=`In range (${scT[0]}–${scT[1]} °F)`}}
+ let evC='na',evTx='Needs evap pressure and outlet temp';
+ if(o.evsh!=null){if(o.evsh<4){evC='lo';evTx='Low: TXV overfeeding or light load'}else if(o.evsh>15){evC='hi';evTx='High: coil starved'}else{evC='ok';evTx='In range (about 6–12 °F)'}}
+ let shC='na',shTx='Needs suction pressure and temp';
+ if(o.sh!=null){if(o.sh<8){shC='lo';shTx='Low: floodback risk, check the quench'}else if(o.sh>50){shC='hi';shTx='High: discharge runs hot'}else{shC='ok';shTx='OK at the compressor'}}
+ $('kRes').innerHTML=box('Subcooling',o.sc,'°F',scC,scTx)+box('TXV superheat',o.evsh,'°F',evC,evTx)+box('Superheat at compressor',o.sh,'°F',shC,shTx);
+ // verdict
+ let v=null;
+ if(o.sc==null)v=['n','Enter the high-side readings','Subcooling is the main charge check on these systems.'];
+ else if(!scT)v=['n',cond==='unknown'?'Pick the room condition at the top':'Cold end: don\'t judge the charge here',cond==='unknown'?'The subcooling target depends on the room air temperature.':'The coil holds little at this condition, so a correct charge shows high subcooling. Judge it at the warm end.'];
+ else if(scC==='hi'){v=o.evsh!=null&&o.evsh>15?['r','Looks like a restriction, not overcharge','High subcooling with a starved coil points to a blocked drier, solenoid or TXV. Don\'t remove charge; check the liquid line for a temperature drop.']:['a','Overcharged','Remove charge in small steps, let it settle 10–15 minutes, and log each step below.']}
+ else if(scC==='lo'){v=o.evsh!=null&&o.evsh<4?['a','Low subcooling with low superheat','The TXV is overfeeding or the load is light. Check the TXV and bulb before adding charge.']:['a','Undercharged'+(o.evsh==null?'?':''),(o.evsh==null?'Check the sight glass for bubbles, then a':'A')+'dd charge in small steps and log each step below.']}
+ else v=['g','Charge looks right for this condition',cond==='moderate'?'Confirm at the warm end before calling it done.':'Log this step to record the final charge.'];
+ const extra=[];if(o.sh!=null&&o.sh<8)extra.push('Compressor superheat is low: floodback risk. Check the liquid quench valve.');
+ const dl=num(d.dlt);if(dl!=null&&dl>225)extra.push(`Discharge line ${dl.toFixed(0)} °F is over 225 °F.`);
+ $('kVerdict').innerHTML=`<div class="flag ${v[0]}"><b>${esc(v[1])}</b><span>${esc(v[2])}</span></div>`+extra.map(x=>`<div class="flag r"><span>${esc(x)}</span></div>`).join('');
+ $('kTarget').textContent=air==null?'':`Room air ${air} °F (${cond} end). Subcooling target: ${scT?scT[0]+'–'+scT[1]+' °F':'none at the cold end'}${o.scFrom==='liquid'?', from liquid pressure':', from discharge pressure'}.`;
+ // amount row visibility
+ document.querySelectorAll('[data-kdir]').forEach(b=>b.classList.toggle('on',b.dataset.kdir===kDir));$('kAmt').hidden=kDir==='none';
+ renderKSteps()}
+
+function kSysKey(){const v=$('kSys').value.trim();return v?slug(v):''}
+function renderKSteps(){const k=kSysKey(),arr=k?sysTests(k):[];
+ if(!arr.length){$('kSteps').innerHTML='<p class="mut small">Pick a system to see its charge log. Each saved step shows here with the running total.</p>';$('kStepsH').textContent='Charge log';$('kSysHint').textContent=k?'New system: the first step saved becomes its baseline.':'';return}
+ let run=0;const rows=arr.map(t=>{run+=chgOzOf(t);return {t,run,o:calc(t)}});
+ const nm=[...arr].reverse().find(t=>num(t.nameLb)!=null||num(t.nameOz)!=null),nOz=nm?(num(nm.nameLb)||0)*16+(num(nm.nameOz)||0):null;
+ $('kStepsH').textContent='Charge log, '+arr[arr.length-1].unit;
+ $('kSysHint').textContent=`${arr.length} reading${arr.length>1?'s':''}, last ${fdt(arr[arr.length-1].t)}. Charge changed ${fmtLbOz(run,true)} so far${nOz!=null?`; nameplate ${fmtLbOz(nOz)}, so about ${fmtLbOz(nOz+run)} in it now`:''}.`;
+ $('kNameSum').textContent=nOz!=null?fmtLbOz(nOz):'optional';
+ $('kSteps').innerHTML=`<div class="scroll"><table class="ksteps"><thead><tr><th>Tested</th><th class="n">Change</th><th class="n">Running total</th><th class="n">Subcool</th><th class="n">TXV SH</th><th class="n">Comp SH</th><th class="n">Discharge</th><th class="n">Flow</th><th class="n">Air in</th></tr></thead><tbody>${rows.slice().reverse().map(({t,run,o})=>`<tr><td>${esc(fdt(t.t))}</td><td class="n">${hasChg(t)?(t.chgDir==='none'?'none':esc(fmtLbOz(chgOzOf(t),true))):'—'}</td><td class="n"><b>${esc(fmtLbOz(run,true))}</b></td><td class="n">${f1(o.sc)}</td><td class="n">${f1(o.evsh)}</td><td class="n">${f1(o.sh)}</td><td class="n">${esc(t.psig||'—')}</td><td class="n">${o.gpm==null?'—':o.gpm.toFixed(1)}</td><td class="n">${esc(t.airT||'—')}</td></tr>`).join('')}</tbody></table></div>`}
+
+function kHints(){const k=kSysKey(),arr=k?sysTests(k):[],last=arr[arr.length-1];
+ for(const[id,f]of Object.entries(KF)){const el=$(id);el.placeholder=last&&last[f]!=null&&last[f]!==''?'Last '+last[f]:(id==='kLiqP'?'Optional':id==='kEvP'||id==='kEvOut'?'For TXV superheat':'')}
+ if(last&&last.ref){$('cRef').value=last.ref}}
+
+function saveRecord(rec){outbox[rec.id]=rec;dels=dels.filter(x=>x!==rec.id);saveOut();sbQueue(rec.id,'up');merge();renderAll();return flush().then(()=>{flushSb();return !outbox[rec.id]})}
+async function kSave(){const name=$('kSys').value.trim();if(!name){$('kMsg').textContent='Pick or type the system first.';$('kSys').focus();return}
+ const r=kRecord();if(!['psig','llt','sucP','sucT','evP','evOutT'].some(k=>(r[k]||'').trim())){$('kMsg').textContent='Enter at least the high-side readings.';return}
+ const lb=num($('kLb').value)||0,oz=num($('kOz').value)||0;if(kDir!=='none'&&lb+oz<=0){$('kMsg').textContent='Enter how much was '+(kDir==='rem'?'removed':'added')+', or choose No change.';return}
+ const uid=slug(name),now=Date.now(),delta=kDir==='none'?0:(kDir==='add'?1:-1)*(lb*16+oz);
+ const rec={...r,unit:name,uid,id:uid+'~'+now,t:now,chgDir:kDir,chgLb:kDir==='none'?'':String(lb),chgOz:kDir==='none'?'':String(oz),nameLb:$('kNLb').value,nameOz:$('kNOz').value,
+  notes:kDir==='none'?'Charge check, no change':`Charge step: ${kDir==='rem'?'removed':'added'} ${fmtLbOz(Math.abs(delta))}`};
+ $('kMsg').textContent='Saving…';const synced=await saveRecord(rec);
+ for(const id of Object.keys(KF)){$(id).value=''}$('kLb').value='';$('kOz').value='';local('cwc-kdraft',null);kHints();kStatus();
+ $('kMsg').textContent=`Saved: ${rec.notes.toLowerCase()} on ${name}${synced?'.':' (on this device; it will sync).'} Readings cleared for the next step; grey hints show this step's values.`}
 
 function renderAll(){
  renderOverview();renderOut();renderReport();renderTrends();
@@ -977,7 +1101,7 @@ const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r({c
 // one row of the Supabase table
 const rn=v=>{const x=typeof v==='number'?v:num(v);return x==null||!Number.isFinite(x)?null:Math.round(x*1000)/1000};
 function sbRow(u){const o=calc(u),raw={...u};delete raw._local;
- return {id:u.id,unit:u.unit,tested_at:u.t?new Date(u.t).toISOString():null,refrigerant:u.ref||null,air_in_f:rn(u.airT),air_rh:rn(u.airRH),head_psig:rn(u.psig),liquid_psig:rn(u.liqP),sct_f:rn(o.sct),water_in_f:rn(u.ewt),water_out_f:rn(u.lwt),rise_f:rn(o.dt),gpm:rn(o.gpm),approach_f:rn(o.app),heat_btuh:rn(o.thr),could_save_gpm:rn(o.save),subcool_f:rn(o.sc),suction_psig:rn(u.sucP),superheat_f:rn(o.sh),comp_ratio:rn(o.cr),water_dp_psi:rn(o.wdp),full_open_gpm:rn(o.fullGpm),headroom_x:rn(o.hr),avg_amps:rn(o.amps),imbalance_pct:rn(o.imb),pct_rla:rn(o.pctRla),compressor:o.comp.k,findings:o.flags.map(f=>f[1]).join('; '),notes:u.notes||null,air_notes:u.airNotes||null,condensate_lb_per_h:rn(o.condLbh),latent_btuh:rn(o.latent),raw,deleted:false,updated_at:new Date().toISOString()}}
+ return {id:u.id,unit:u.unit,tested_at:u.t?new Date(u.t).toISOString():null,refrigerant:u.ref||null,air_in_f:rn(u.airT),air_rh:rn(u.airRH),head_psig:rn(u.psig),liquid_psig:rn(u.liqP),sct_f:rn(o.sct),water_in_f:rn(u.ewt),water_out_f:rn(u.lwt),rise_f:rn(o.dt),gpm:rn(o.gpm),approach_f:rn(o.app),heat_btuh:rn(o.thr),could_save_gpm:rn(o.save),subcool_f:rn(o.sc),suction_psig:rn(u.sucP),superheat_f:rn(o.sh),comp_ratio:rn(o.cr),water_dp_psi:rn(o.wdp),full_open_gpm:rn(o.fullGpm),headroom_x:rn(o.hr),avg_amps:rn(o.amps),imbalance_pct:rn(o.imb),pct_rla:rn(o.pctRla),compressor:o.comp.k,findings:o.flags.map(f=>f[1]).join('; '),notes:u.notes||null,air_notes:u.airNotes||null,charge_change_oz:hasChg(u)?rn(chgOzOf(u)):null,nameplate_oz:(num(u.nameLb)!=null||num(u.nameOz)!=null)?rn((num(u.nameLb)||0)*16+(num(u.nameOz)||0)):null,evap_superheat_f:rn(o.evsh),condensate_lb_per_h:rn(o.condLbh),latent_btuh:rn(o.latent),raw,deleted:false,updated_at:new Date().toISOString()}}
 
 // standalone: Supabase REST
 const sbHdr=()=>({apikey:SB_KEY,'x-app-key':pass,'Content-Type':'application/json'});
@@ -1036,7 +1160,7 @@ async function save(){
  const d=readForm();if(!d.unit.trim()){$('saveMsg').textContent='Give the unit an ID first.';$('unit').focus();return}
  const uid=slug(d.unit),now=Date.now(),old=editing&&tests.find(x=>x.id===editing);
  const wt=d.when?new Date(d.when).getTime():NaN,tt=Number.isFinite(wt)?wt:null;
- const rec=old?{...d,id:old.id,uid,t:tt??old.t,edited:now}:{...d,id:uid+'~'+now,uid,t:tt??now};
+ const rec=old?{...old,...d,id:old.id,uid,t:tt??old.t,edited:now}:{...d,id:uid+'~'+now,uid,t:tt??now};
  outbox[rec.id]=rec;dels=dels.filter(x=>x!==rec.id);saveOut();sbQueue(rec.id,'up');merge();editing=rec.id;setSaveLabel();renderAll();local('cwc-draft',null);
  const n=tests.filter(x=>uidOf(x)===uid).length,what=(old?'Updated test for ':'Saved test for ')+d.unit+' ('+n+' on this unit)';
  $('saveMsg').textContent=what+'. Saved on this phone.';syncStatus();
@@ -1106,6 +1230,12 @@ $('tBody').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 ['cRef','cAir','cTD','cIce'].forEach(k=>$(k).addEventListener('input',()=>{local('cwc-chg',{cRef:$('cRef').value,cAir:$('cAir').value,cTD:$('cTD').value,cIce:$('cIce').value});renderCharge()}));
 $('cRef').addEventListener('change',()=>$('cRef').dispatchEvent(new Event('input')));
 $('cPre').addEventListener('click',e=>{const b=e.target.closest('[data-air]');if(!b)return;$('cAir').value=b.dataset.air;$('cAir').dispatchEvent(new Event('input'))});
+Object.keys(KF).concat(['kLb','kOz','kNLb','kNOz']).forEach(id=>$(id).addEventListener('input',()=>{const dr={};for(const k of Object.keys(KF).concat(['kSys','kLb','kOz','kNLb','kNOz']))dr[k]=$(k).value;local('cwc-kdraft',dr);kStatus()}));
+$('kSys').addEventListener('input',()=>{kHints();renderCharge();const dr=local('cwc-kdraft')||{};dr.kSys=$('kSys').value;local('cwc-kdraft',dr)});
+document.querySelectorAll('[data-kdir]').forEach(b=>b.addEventListener('click',()=>{kDir=b.dataset.kdir;local('cwc-kdir',kDir);kStatus()}));
+$('kSave').addEventListener('click',kSave);
+$('kClr').addEventListener('click',()=>{for(const id of Object.keys(KF))$(id).value='';$('kLb').value='';$('kOz').value='';local('cwc-kdraft',null);kStatus();$('kMsg').textContent=''});
+{const dr=local('cwc-kdraft');if(dr)for(const k in dr)if($(k))$(k).value=dr[k];}
 $('save').addEventListener('click',save);$('clr').addEventListener('click',clearForm);
 document.querySelectorAll('[data-show]').forEach(b=>b.addEventListener('click',()=>{showAll=b.dataset.show==='all';document.querySelectorAll('[data-show]').forEach(x=>x.classList.toggle('on',x===b));renderOverview()}));
 ['oSort','oFilt'].forEach(k=>$(k).addEventListener('change',renderOverview));$('oFind').addEventListener('input',renderOverview);
