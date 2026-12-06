@@ -42,27 +42,7 @@ h2{font-size:22px;margin:0 0 12px;line-height:1.2}
 <div id="passBox" class="passbox" hidden><label>Passcode for the test database<input id="passIn" autocomplete="off" autocapitalize="off" spellcheck="false"></label><button class="pri" id="passGo" type="button">Connect</button></div>
 <div id="vLog">
 
-<style>
-.meter{background:var(--zone);border-bottom:1px solid var(--line)}.meter .band,.meter{padding-block:clamp(16px,2.5vw,28px)}
-.mgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:16px}
-.k b{display:block;font:600 clamp(26px,5vw,38px)/1.05 "Space Grotesk",sans-serif;white-space:nowrap}
-.k span{font-size:13px;color:var(--mut)}
-.bar{display:flex;height:18px;background:var(--bg);border:1px solid var(--line);border-radius:6px;overflow:hidden;position:relative}
-.bar i{display:block;height:100%;border-right:2px solid var(--zone);opacity:.85}
-.bar .over{position:absolute;right:6px;top:-1px;font-size:13px;font-weight:600;color:var(--red)}
-.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font-size:13px;color:var(--mut)}
-.legend b{color:var(--ink);font-weight:600}.legend em{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;font-style:normal;vertical-align:-1px}
-@media(max-width:600px){.mgrid{grid-template-columns:1fr 1fr}.mgrid .k:last-child{grid-column:1/-1}}
-</style>
-<section class="band meter"><div class="wrap">
-<div class="mgrid">
- <div class="k"><b class="num" id="mTot">0.0 gpm</b><span id="mTotL">Logged draw, 0 units</span></div>
- <div class="k"><b class="num" id="mWell">—</b><span>Well supply<button type="button" class="i" data-tip="well" aria-label="What is this?">i</button></span></div>
- <div class="k"><b class="num" id="mSave">0.0 gpm</b><span>Could save at target SCT<button type="button" class="i" data-tip="msave" aria-label="What is this?">i</button></span></div>
-</div>
-<div class="bar" id="bar" aria-label="Water draw by unit against well supply"></div>
-<div class="legend" id="legend"></div>
-</div></section>
+
 
 <style>
 .two{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:start}
@@ -80,6 +60,8 @@ button{font:600 15px Inter,sans-serif;min-height:44px;padding:8px 14px;border-ra
 button.on,button.pri{background:var(--co);border-color:var(--co);color:#fff}
 .hide{display:none}
 details.opt{border-top:1px dashed var(--line);margin:4px 0 10px;padding-top:4px}
+fieldset>textarea{margin:0 0 12px}
+#setOpt{border:1px solid var(--line);border-radius:8px;padding:4px 12px;margin:-6px 0 18px}#setOpt>summary{color:var(--ink)}
 details.opt>summary{cursor:pointer;min-height:40px;display:flex;align-items:center;gap:8px;font:600 14px Inter,sans-serif;color:var(--co2);list-style:none}
 details.opt>summary::-webkit-details-marker{display:none}
 details.opt>summary::before{content:"+";display:inline-grid;place-items:center;width:18px;height:18px;border:1px solid currentColor;border-radius:4px;font-size:13px;line-height:1}
@@ -101,7 +83,6 @@ details.opt[open]>summary::before{content:"−"}
 </style>
 <section class="band"><div class="wrap two">
 <form id="f" autocomplete="off">
- <h2>Log a condenser</h2>
  <fieldset><legend>Unit</legend>
   <div class="row"><label>Unit ID<input id="unit" required placeholder="e.g. Room 4 cond 2" list="unitList" autocomplete="off"><datalist id="unitList"></datalist></label>
   <label>Refrigerant<select id="ref"><option>R-404A</option><option>R-407C</option></select></label>
@@ -138,7 +119,7 @@ details.opt[open]>summary::before{content:"−"}
   <div data-p="bucket" class="row hide"><label>Gallons caught<input id="gal" type="number" inputmode="decimal" step="any" value="5"></label>
    <label>Seconds to fill<input id="sec" type="number" inputmode="decimal" step="any"></label></div>
   <div data-p="meter"><label>Flow, gpm<input id="gpmIn" type="number" inputmode="decimal" step="any"></label></div>
-  <details style="margin:0 0 10px"><summary class="small" style="cursor:pointer;min-height:32px">Valve headroom test (optional)</summary>
+  <details class="opt" id="hrOpt"><summary>Valve headroom test <span class="mut small">optional</span></summary>
   <label>Flow, valve held open, gpm<button type="button" class="i" data-tip="full" aria-label="What is this?">i</button><input id="fGpm" type="number" inputmode="decimal" step="any"></label>
   <div class="row hide"><label>Gallons, valve full open<input id="fGal" type="number" inputmode="decimal" step="any"></label><label>Seconds, valve full open<input id="fSec" type="number" inputmode="decimal" step="any"></label></div></details>
   <div data-p="est" class="hide">
@@ -149,11 +130,15 @@ details.opt[open]>summary::before{content:"−"}
   <div class="row row3"><label>Volts<input id="volts" type="number" inputmode="decimal" step="any"></label><label>Nameplate RLA<input id="rla" type="number" inputmode="decimal" step="any"></label>
   <label>Phase<select id="ph"><option value="3">3</option><option value="1">1</option></select></label></div>
  </fieldset>
- <fieldset><legend>Off-cycle checks</legend>
+ <fieldset><legend>Valve check</legend>
   <label>Water still runs with compressor off?<button type="button" class="i" data-tip="leak" aria-label="What is this?">i</button><select id="leak"><option value="">Not checked</option><option value="no">No — valve closes</option><option value="yes">Yes — still flowing</option></select></label>
-    <div class="row"><label>Standing head pressure, psig<button type="button" class="i" data-tip="nc" aria-label="What is this?">i</button><input id="offP" type="number" inputmode="decimal" step="any"></label>
+  <details class="opt" id="ncOpt"><summary>Non-condensables test <span class="mut small">optional</span></summary>
+<div class="row"><label>Standing head pressure, psig<button type="button" class="i" data-tip="nc" aria-label="What is this?">i</button><input id="offP" type="number" inputmode="decimal" step="any"></label>
   <label>Standing liquid temp, °F<input id="offT" type="number" inputmode="decimal" step="any"></label></div>
-  <label>Notes<textarea id="notes" rows="2"></textarea></label>
+  </details>
+ </fieldset>
+ <fieldset><legend>Notes</legend>
+  <textarea id="notes" rows="2" aria-label="Notes" placeholder="Anything else about this visit"></textarea>
  </fieldset>
 </form>
 
@@ -166,11 +151,6 @@ details.opt[open]>summary::before{content:"−"}
   <div class="acts"><button class="pri" id="save" type="button">Save unit</button><button id="clr" type="button">Clear form</button></div>
   <div class="small mut" id="saveMsg" style="margin-top:8px"></div>
  </div>
- <fieldset style="margin-top:16px"><legend>Loop settings</legend>
-  <div class="row row3"><label>Well supply, gpm<button type="button" class="i" data-tip="well" aria-label="What is this?">i</button><input id="well" type="number" inputmode="decimal" step="any"></label>
-  <label>Target SCT, °F<button type="button" class="i" data-tip="tsct" aria-label="What is this?">i</button><input id="tSct" type="number" inputmode="decimal" step="any" value="95"></label>
-  <label>Good approach, °F<button type="button" class="i" data-tip="tapp" aria-label="What is this?">i</button><input id="tApp" type="number" inputmode="decimal" step="any" value="8"></label></div>
- </fieldset>
 </div>
 </div></section>
 </div>
@@ -226,6 +206,11 @@ td button{min-height:36px;padding:4px 10px;font-size:13px}
 <div class="ovh"><h2 style="margin:0">All systems</h2><div class="acts" style="margin:0"><button id="sbSend" type="button">Sync now</button><button id="copy" type="button">Copy as CSV</button></div></div>
 <p class="small mut" id="copyMsg" style="margin:-8px 0 10px"></p>
 <div class="sgrid" id="sum"></div>
+<details class="opt" id="setOpt"><summary>Settings <span class="mut small" id="setSum"></span></summary>
+  <div class="row row3"><label>Well supply, gpm<button type="button" class="i" data-tip="well" aria-label="What is this?">i</button><input id="well" type="number" inputmode="decimal" step="any"></label>
+  <label>Target SCT, °F<button type="button" class="i" data-tip="tsct" aria-label="What is this?">i</button><input id="tSct" type="number" inputmode="decimal" step="any" value="95"></label>
+  <label>Good approach, °F<button type="button" class="i" data-tip="tapp" aria-label="What is this?">i</button><input id="tApp" type="number" inputmode="decimal" step="any" value="8"></label></div>
+</details>
 <div class="ctl">
  <div class="seg" role="group" aria-label="Which tests"><button type="button" data-show="latest" class="on">Latest per unit</button><button type="button" data-show="all">Every test</button></div>
  <label>Sort by<select id="oSort"><option value="gpm">Flow, highest first</option><option value="save">Could save</option><option value="dt">Water rise, lowest first</option><option value="app">Approach, highest first</option><option value="t">Newest first</option><option value="unit">Unit name</option></select></label>
@@ -358,23 +343,11 @@ td button{min-height:36px;padding:4px 10px;font-size:13px}
 <li>Head pressure at the discharge or receiver port. For R-407C the app shows both bubble and dew temps and uses the midpoint as SCT.</li>
 <li>Off-cycle check: kill the compressor and watch the drain for a few minutes. A Penn valve should close once head pressure falls below its opening point. Water still running means a valve that's set too low, dirty or worn.</li>
 </ul></details>
-<details><summary>Reading the results</summary><ul>
-<li>Water rise (ΔT) is the quickest tell. Well water around 50–55 °F with SCT near 95 °F should come out in the 80s, a 20–30 °F rise. Under 10 °F means the water is going through barely used.</li>
-<li>Approach (SCT − water out) under ~10 °F is a clean barrel. A large approach with a small rise means too much water. A large approach with a decent rise points to scale inside the tubes.</li>
-<li>Heat check: water heat (500 × gpm × ΔT) must be more than the compressor's electrical heat, since the condenser rejects the evaporator load plus the compressor input. If it comes out less, recheck the probes or the timing.</li>
-<li>"Save gpm" assumes the same heat load, with the valve raised until SCT reaches your target and water leaves at target minus the good approach.</li>
-</ul></details>
 <details><summary>Test conditions from −5 °F to 120 °F air</summary><ul>
 <li>Water use follows the load, so the same unit can be fine at −5 °F and short of water at 120 °F. Log the air inlet temp with every reading, and re-measure a unit under a new name (for example "Room 4 cond 2 @ 95F") to keep conditions separate.</li>
 <li>To be sure a unit can do its job, check it at the hottest condition you can run, or use the valve headroom test: hold the Penn valve fully open and read the flow meter. With 2× or more what it uses now, it has room for heavier loads. Under about 1.3×, it will run out of water when the load goes up.</li>
 <li>At the cold end, suction pressure drops and compression ratio climbs. Discharge temperature rises and the liquid quench does more work, so watch superheat at the compressor and the discharge line there.</li>
 <li>Low water ΔP (supply minus return) on a unit that's short of water points to supply pressure or a plugged strainer, not the valve or the barrel.</li>
-</ul></details>
-<details><summary>Ruling out the compressor</summary><ul>
-<li>The condenser rejects the evaporator load plus the compressor's electrical input. The compressor can't push more heat into the water than the power it draws, so the app works out how much of the flow its heat accounts for.</li>
-<li>Amps at or under RLA, discharge line under 225 °F and a heat balance that closes mean the compressor isn't what's driving the water use. Look at the valve, the barrel and the charge instead.</li>
-<li>Hot gas bypass keeps the compressor fully loaded all the time, so its heat is a constant part of the water load. That's the design, not a fault.</li>
-<li>Subcooling over ~15 °F with a large approach points to overcharge flooding the barrel. Standing pressure more than ~10 psi above saturation at the water temperature points to non-condensables. Both raise head pressure and make the Penn valve open further.</li>
 </ul></details>
 <details><summary>Raising setpoints on these systems</summary><ul>
 <li>Raise the Penn valve range screw in small steps and re-time the flow after it settles.</li>
@@ -532,7 +505,7 @@ function renderOut(){
   ['Compressor',[['Average amps',o.amps,v=>f1(v)+' A','amps'],['Phase imbalance',o.imb,v=>v.toFixed(1)+'%','imb'],['Amps vs RLA',o.pctRla,v=>v.toFixed(0)+'%','rla'],['Compressor heat',o.compBtu,v=>f0(v)+' BTU/h','cheat'],['Share of water heat',o.share,v=>v.toFixed(0)+'%','share']]]];
  const html=G.map(([h,rows])=>{const r=rows.filter(x=>x[1]!=null);return r.length?`<div class="grp"><h3>${h}</h3><div class="rd">${r.map(([k,v,fm,t])=>`<div><span>${esc(k)}${t?IB(t):''}</span><b>${esc(fm(v))}</b></div>`).join('')}</div></div>`:''}).join('');
  $('oRd').innerHTML=html||'<p class="mut small" style="margin:12px 0">Enter head pressure, water temps and flow to see results.</p>';
- $('oFl').innerHTML=o.flags.map(([c,h,t])=>`<div class="flag ${c}"><b>${esc(h)}</b><span>${esc(t)}</span></div>`).join('')+`<div class="flag ${o.comp.s}"><b>Compressor: ${esc(o.comp.k)}${IB('comp')}</b><span>${esc(o.comp.t)}</span></div>`;
+ $('oFl').innerHTML=o.flags.map(([c,h,t])=>`<div class="flag ${c}"><b>${esc(h)}</b><span>${esc(t)}</span></div>`).join('')+(o.comp.k!=='Not checked'||['ampA','ampB','ampC','volts','rla'].some(k=>(d[k]||'').trim())?`<div class="flag ${o.comp.s}"><b>Compressor: ${esc(o.comp.k)}${IB('comp')}</b><span>${esc(o.comp.t)}</span></div>`:'');
 }
 
 const SC={r:'var(--red)',a:'var(--amb)',g:'var(--grn)',n:'var(--mut)'};
@@ -602,7 +575,7 @@ function secSummary(S){const {lat,all}=S;
  else{p.push(`${lat.length} unit${lat.length>1?'s':''} tested (${all.length} test${all.length>1?'s':''}). Latest flow adds up to ${tot.toFixed(1)} gpm${well?` against a well supply of ${well.toFixed(1)} gpm, ${tot>well?(tot-well).toFixed(1)+' gpm over':(well-tot).toFixed(1)+' gpm to spare'}`:''}.`);
   p.push(`${c('r')} unit${c('r')===1?' has':'s have'} problems, ${c('a')} to watch, ${c('g')} good${c('n')?`, ${c('n')} without enough readings`:''}. Raising setpoints to the ${cfg.tSct||95} °F target SCT${lat.some(r=>r.o.fouled)?' and cleaning fouled barrels':''} could save about ${sav.toFixed(1)} gpm.`);
   p.push(`Compressors: ${ro} ruled out, ${su} suspect, ${lat.length-ro-su} not checked.`)}
- return {key:'sum',h:'Summary',kpis:[[String(lat.length),'Units tested'],[String(all.length),'Tests'],[tot.toFixed(1)+' gpm','Total flow, latest tests'],[sav.toFixed(1)+' gpm','Could save'],[`${c('r')} · ${c('a')} · ${c('g')}`,'Problem · watch · good'],[ro+' of '+lat.length,'Compressors ruled out']],p}}
+ return {key:'sum',h:'Summary',kpis:[[String(lat.length),'Units tested'],[String(all.length),'Tests'],[tot.toFixed(1)+' gpm',num(cfg.well)?(tot>num(cfg.well)?`Total flow: ${(tot-num(cfg.well)).toFixed(1)} over the ${num(cfg.well)} gpm well`:`Total flow, of ${num(cfg.well)} gpm well supply`):'Total flow, latest tests'],[sav.toFixed(1)+' gpm','Could save'],[`${c('r')} · ${c('a')} · ${c('g')}`,'Problem · watch · good'],[ro+' of '+lat.length,'Compressors ruled out']],p}}
 
 function secAction(S){
  const items=S.lat.filter(r=>r.o.flags.some(f=>f[0]==='r'||f[0]==='a')||r.o.comp.k==='Suspect')
@@ -812,24 +785,16 @@ async function setBaseline(id){const arr=sysTests(tCur);const now=Date.now();
  saveOut();merge();renderAll();await flush();flushSb()}
 
 function renderAll(){
- const rows=latest().map(u=>({u,o:calc(u)})).sort((a,b)=>(b.o.gpm||0)-(a.o.gpm||0));
- const tot=rows.reduce((s,r)=>s+(r.o.gpm||0),0),sav=rows.reduce((s,r)=>s+(r.o.save||0),0);
- const well=num(cfg.well);
- $('mTot').textContent=tot.toFixed(1)+' gpm';$('mTotL').textContent='Logged draw, '+rows.length+' unit'+(rows.length===1?'':'s');
- $('mWell').textContent=well?well.toFixed(1)+' gpm':'—';$('mSave').textContent=sav.toFixed(1)+' gpm';
- const scale=Math.max(well||0,tot)||1;
- $('bar').innerHTML=rows.filter(r=>r.o.gpm).map(r=>`<i title="${esc(r.u.unit)}: ${r.o.gpm.toFixed(2)} gpm" style="width:${r.o.gpm/scale*100}%;background:${SC[r.o.worst]}"></i>`).join('')+(well&&tot>well?`<span class="over">${(tot-well).toFixed(1)} gpm over supply</span>`:'');
- const top=rows.filter(r=>r.o.gpm).slice(0,7);
- $('legend').innerHTML=top.map(r=>`<span><em style="background:${SC[r.o.worst]}"></em>${esc(r.u.unit)} <b>${r.o.gpm.toFixed(1)}</b></span>`).join('')+(rows.length>7?`<span>+${rows.length-7} more</span>`:'')+(well&&tot<=well&&rows.length?`<span>${(well-tot).toFixed(1)} gpm unlogged or spare</span>`:'');
  renderOverview();renderOut();renderReport();renderTrends();
  {const names=[...new Map(tests.slice().sort((a,b)=>(a.t||0)-(b.t||0)).map(t=>[uidOf(t),t.unit])).values()].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));$('unitList').innerHTML=names.map(n=>`<option value="${esc(n)}"></option>`).join('')}}
 
 function renderOverview(){
+ $('setSum').textContent=`target SCT ${cfg.tSct||95} °F · good approach ${cfg.tApp||8} °F · well ${num(cfg.well)?num(cfg.well)+' gpm':'not set'}`;
  const lat=latest().map(u=>({u,o:calc(u)}));
  const cnt=k=>lat.filter(r=>r.o.worst===k).length;
  const tot=lat.reduce((s,r)=>s+(r.o.gpm||0),0),sav=lat.reduce((s,r)=>s+(r.o.save||0),0);
  const ro=lat.filter(r=>r.o.comp.k==='Ruled out').length,su=lat.filter(r=>r.o.comp.k==='Suspect').length;
- $('sum').innerHTML=[[lat.length+(lat.length===1?' unit':' units'),tests.length+' test'+(tests.length===1?'':'s')+' saved'],[tot.toFixed(1)+' gpm','Total flow, latest tests'],[sav.toFixed(1)+' gpm','Could save at target'],[`<em class="c" style="color:var(--red)">${cnt('r')}</em> · <em class="c" style="color:var(--amb)">${cnt('a')}</em> · <em class="c" style="color:var(--grn)">${cnt('g')}</em>`,'Problem · watch · good'],[ro+' of '+lat.length,'Compressors ruled out'+(su?', '+su+' suspect':'')]].map(([b,t])=>`<div><b>${b}</b><span>${esc(t)}</span></div>`).join('');
+ $('sum').innerHTML=[[lat.length+(lat.length===1?' unit':' units'),tests.length+' test'+(tests.length===1?'':'s')+' saved'],[tot.toFixed(1)+' gpm',num(cfg.well)?(tot>num(cfg.well)?`Total flow: ${(tot-num(cfg.well)).toFixed(1)} over the ${num(cfg.well)} gpm well`:`Total flow, of ${num(cfg.well)} gpm well supply`):'Total flow, latest tests'],[sav.toFixed(1)+' gpm','Could save at target'],[`<em class="c" style="color:var(--red)">${cnt('r')}</em> · <em class="c" style="color:var(--amb)">${cnt('a')}</em> · <em class="c" style="color:var(--grn)">${cnt('g')}</em>`,'Problem · watch · good'],[ro+' of '+lat.length,'Compressors ruled out'+(su?', '+su+' suspect':'')]].map(([b,t])=>`<div><b>${b}</b><span>${esc(t)}</span></div>`).join('');
  let rows=(showAll?tests:latest()).map(u=>({u,o:calc(u)}));
  const f=$('oFilt').value,q=$('oFind').value.trim().toLowerCase();
  if(f==='ok')rows=rows.filter(r=>r.o.worst==='g');else if(f==='cs')rows=rows.filter(r=>r.o.comp.k==='Suspect');else if(f)rows=rows.filter(r=>r.o.worst===f);
@@ -1008,10 +973,11 @@ async function save(){
 const toLocalInput=t=>{const d=new Date(t);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16)};
 function fill(u){for(const k of FIELDS)$(k).value=u[k]??'';if(!u.condType)$('condType').value='liquid';airOptSync();if(u.t)$('when').value=toLocalInput(u.t);setMethod(u.method||'meter');editing=u.id;setSaveLabel();lastHints();renderOut();
  $('saveMsg').textContent='Editing the test from '+fdt(u.t)+'.';location.hash='#log';setTimeout(()=>$('unit').scrollIntoView({block:'center'}),50)}
-function clearForm(){const keep=$('ref').value;$('f').reset();$('airOpt').open=false;$('airOptSum').textContent='optional';$('ref').value=keep;$('gal').value=5;editing=null;setSaveLabel();local('cwc-draft',null);lastHints();renderOut();$('saveMsg').textContent=''}
+function clearForm(){const keep=$('ref').value;$('f').reset();$('airOpt').open=false;$('ncOpt').open=false;$('hrOpt').open=false;$('airOptSum').textContent='optional';$('ref').value=keep;$('gal').value=5;editing=null;setSaveLabel();local('cwc-draft',null);lastHints();renderOut();$('saveMsg').textContent=''}
 // last visit's values as hints when the unit already exists
 const HINT=['psig','liqP','llt','dlt','sucP','sucT','evP','airT','airRH','ewt','lwt','wSup','wRet','gpmIn','fGpm','volts','ampA','ampB','ampC','rla'];
-function airOptSync(){const has=['airNotes','condLb','condOz','condMin'].some(k=>$(k).value.trim()!=='');$('airOptSum').textContent=has?'has entries':'optional';if(has)$('airOpt').open=true}
+function optSync(){for(const [d,ks] of [['ncOpt',['offP','offT']],['hrOpt',['fGpm']]])if(ks.some(k=>$(k).value.trim()!==''))$(d).open=true}
+function airOptSync(){optSync();const has=['airNotes','condLb','condOz','condMin'].some(k=>$(k).value.trim()!=='');$('airOptSum').textContent=has?'has entries':'optional';if(has)$('airOpt').open=true}
 function lastHints(){const v=$('unit').value.trim(),k=v?slug(v):'',prev=k?tests.filter(t=>uidOf(t)===k&&t.id!==editing).sort((a,b)=>(b.t||0)-(a.t||0))[0]:null;
  for(const f of HINT){const el=$(f);if(!el)continue;el.placeholder=prev&&prev[f]!=null&&prev[f]!==''?'Last '+prev[f]:(f==='liqP'?'Optional':'')}
  $('lastHint').textContent=prev?`${prev.unit} has ${tests.filter(t=>uidOf(t)===k).length} saved reading${tests.filter(t=>uidOf(t)===k).length>1?'s':''}. Last: ${fdt(prev.t)}. Grey hints show last time's values.`:'';
