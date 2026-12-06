@@ -67,7 +67,7 @@ details.opt>summary{cursor:pointer;min-height:40px;display:flex;align-items:cent
 details.opt>summary::-webkit-details-marker{display:none}
 details.opt>summary::before{content:"+";display:inline-grid;place-items:center;width:18px;height:18px;border:1px solid currentColor;border-radius:4px;font-size:13px;line-height:1}
 details.opt[open]>summary::before{content:"−"}
-.out{border:1px solid var(--line);border-radius:8px;padding:16px 18px;box-shadow:0 1px 2px rgba(10,20,60,.06)}
+.out{overflow-anchor:none;border:1px solid var(--line);border-radius:8px;padding:16px 18px;box-shadow:0 1px 2px rgba(10,20,60,.06)}
 .big{font:600 clamp(38px,8vw,56px)/1 "Space Grotesk",sans-serif;white-space:nowrap}
 .big small{font-size:.4em;font-weight:500;color:var(--mut)}
 .rd{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 14px;margin:14px 0}
@@ -1331,6 +1331,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('.i');
 document.addEventListener('keydown',e=>{if(e.key==='Escape')hideTip()});
 addEventListener('resize',hideTip);
 let draftT=null;
+// Typing must never move the page: re-rendering the readouts can make phone browsers jump. Hold the scroll where it was.
+(()=>{let y=null,t=null;const hold=()=>{if(y!=null&&Math.abs(scrollY-y)>2)scrollTo(0,y)};
+ addEventListener('input',e=>{const el=e.target;if(!el||!/^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName))return;if(y==null)y=scrollY;clearTimeout(t);requestAnimationFrame(hold);setTimeout(hold,60);setTimeout(hold,250);t=setTimeout(()=>{hold();y=null},600)},true);
+ addEventListener('focusin',()=>{y=null});addEventListener('touchstart',()=>{y=null},{passive:true})})();
 $('f').addEventListener('input',()=>{renderOut();clearTimeout(draftT);draftT=setTimeout(()=>local('cwc-draft',readForm()),500)});
 document.querySelectorAll('[data-m]').forEach(b=>b.addEventListener('click',()=>{setMethod(b.dataset.m);renderOut()}));
 ['well','tSct','tApp'].forEach(k=>$(k).addEventListener('input',cfgChanged));
