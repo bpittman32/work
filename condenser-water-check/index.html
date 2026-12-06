@@ -336,7 +336,8 @@ td button{min-height:36px;padding:4px 10px;font-size:13px}
    <div class="row"><label>Coil colder than the air by, °F<button type="button" class="i" data-tip="ctd" aria-label="What is this?">i</button><input id="cTD" type="number" inputmode="decimal" step="any" value="15"></label>
    <label>Coldest coil without icing, °F<button type="button" class="i" data-tip="cice" aria-label="What is this?">i</button><input id="cIce" type="number" inputmode="decimal" step="any" value="30"></label>
    <label>Hot gas regulator, psig<button type="button" class="i" data-tip="chg" aria-label="What is this?">i</button><input id="cHg" type="number" inputmode="decimal" step="any" placeholder="Its setting"></label>
-   <label>Quench target superheat, °F<button type="button" class="i" data-tip="cqsh" aria-label="What is this?">i</button><input id="cQsh" type="number" inputmode="decimal" step="any" placeholder="Its setting"></label></div>
+   <label>Quench target superheat, °F<button type="button" class="i" data-tip="cqsh" aria-label="What is this?">i</button><input id="cQsh" type="number" inputmode="decimal" step="any" placeholder="Its setting"></label>
+   <label>Subcooling target, °F<button type="button" class="i" data-tip="csct" aria-label="What is this?">i</button><input id="cSct" type="number" inputmode="decimal" step="any" placeholder="Auto by room"></label></div>
   </fieldset>
  </div>
  <div>
@@ -521,6 +522,7 @@ latshare:'Latent load as a share of the evaporator load from the water side. The
 ctd:'How much colder than the room air the coil must run to pull heat out of it. 10–20 °F is typical; 15 °F is the default.',
 cice:'The coldest you want the coil in a warm room. About 30 °F keeps it right around freezing for full capacity without icing up (70 psig on R-404A).',
 chg:'The hot gas bypass regulator holds a minimum suction pressure by bleeding discharge gas into the suction. The coil can\'t run below that pressure, so for cold rooms it must sit a few psi under the EPR setting. Enter its setting and the app checks it against this room.',
+csct:'Optional. The subcooling you want at this room condition; the check then accepts 3 °F either side. Leave blank to use 5–10 °F at the warm end and 8–15 °F at moderate conditions. The cold end is never judged.',
 cqsh:'The liquid quench injects liquid to hold the compressor suction superheat at its setting, so that superheat shows whether the quench is working, not whether the charge is right. Enter its setting to judge the reading against it.',
 kchk:'Live charge check for the system in front of you. Subcooling is judged against a target for the room condition at the top: 5–10 °F at the warm end, 8–15 °F at moderate conditions, none at the cold end where a correct charge runs high. TXV superheat tells an overcharge apart from a restriction or a TXV problem. Compressor superheat is set by the liquid quench, so it checks the quench, not the charge.',
 kevout:'Temperature of the suction line right at the evaporator outlet, at the TXV bulb. With the evap pressure it gives TXV superheat: about 6–12 °F is normal.',
@@ -941,7 +943,7 @@ const kCond=air=>air==null?'unknown':air>=80?'warm':air>=40?'moderate':'cold';
 function kRecord(){const r={ref:$('cRef').value,airT:$('cAir').value,method:'meter'};for(const[id,k]of Object.entries(KF))r[k]=$(id).value;return r}
 function kStatus(){
  const d=kRecord(),o=calc(d),air=num($('cAir').value),cond=kCond(air);
- const scT=cond==='warm'?[5,10]:cond==='moderate'?[8,15]:null;
+ const own=num($('cSct').value);const scT=own!=null&&cond!=='cold'&&cond!=='unknown'?[own-3,own+3]:cond==='warm'?[5,10]:cond==='moderate'?[8,15]:null;
  const box=(lab,v,unit,cls,txt)=>`<div><div class="kl">${lab}</div><div class="kv ${cls}">${v==null?'—':(Math.abs(v)<0.05?0:v).toFixed(1)+' '+unit}</div><div class="kt ${cls}">${esc(txt)}</div></div>`;
  let scC='na',scTx='Needs discharge (or liquid) pressure and liquid line temp';
  if(o.sc!=null){if(!scT){scC='na';scTx='Cold end: runs high on a correct charge'}else if(o.sc>scT[1]+2){scC='hi';scTx='High for this condition'}else if(o.sc<Math.max(3,scT[0]-2)){scC='lo';scTx='Low for this condition'}else{scC='ok';scTx=`In range (${scT[0]}–${scT[1]} °F)`}}
@@ -964,7 +966,7 @@ function kStatus(){
  const extra=[];if(o.sh!=null&&o.sh<8)extra.push('Compressor superheat is low: floodback risk. Check the liquid quench valve.');
  const dl=num(d.dlt);if(dl!=null&&dl>225)extra.push(`Discharge line ${dl.toFixed(0)} °F is over 225 °F.`);
  $('kVerdict').innerHTML=`<div class="flag ${v[0]}"><b>${esc(v[1])}</b><span>${esc(v[2])}</span></div>`+extra.map(x=>`<div class="flag r"><span>${esc(x)}</span></div>`).join('');
- $('kTarget').textContent=air==null?'':`Room air ${air} °F (${cond} end). Subcooling target: ${scT?scT[0]+'–'+scT[1]+' °F':'none at the cold end'}${o.scFrom==='liquid'?', from liquid pressure':', from discharge pressure'}.`;
+ $('kTarget').textContent=air==null?'':`Room air ${air} °F (${cond} end). Subcooling target: ${scT?scT[0]+'–'+scT[1]+' °F'+(own!=null&&cond!=='cold'?' (your setting)':''):'none at the cold end'}${o.scFrom==='liquid'?', from liquid pressure':', from discharge pressure'}.`;
  // amount row visibility
  document.querySelectorAll('[data-kdir]').forEach(b=>b.classList.toggle('on',b.dataset.kdir===kDir));$('kAmt').hidden=kDir==='none';
  renderKSteps()}
@@ -1240,8 +1242,8 @@ $('tBody').addEventListener('change',e=>{const k=e.target.dataset&&e.target.data
 $('tBody').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.classList.contains('i'))return;
  if(b.dataset.ted){const u=tests.find(x=>x.id===b.dataset.ted);if(u)fill(u)}
  if(b.dataset.tbase)setBaseline(b.dataset.tbase)});
-{const cs=local('cwc-chg');if(cs){for(const k of ['cRef','cAir','cTD','cIce','cHg','cQsh'])if(cs[k]!=null)$(k).value=cs[k]}}
-['cRef','cAir','cTD','cIce','cHg','cQsh'].forEach(k=>$(k).addEventListener('input',()=>{const o={};for(const x of ['cRef','cAir','cTD','cIce','cHg','cQsh'])o[x]=$(x).value;local('cwc-chg',o);renderCharge()}));
+{const cs=local('cwc-chg');if(cs){for(const k of ['cRef','cAir','cTD','cIce','cHg','cQsh','cSct'])if(cs[k]!=null)$(k).value=cs[k]}}
+['cRef','cAir','cTD','cIce','cHg','cQsh','cSct'].forEach(k=>$(k).addEventListener('input',()=>{const o={};for(const x of ['cRef','cAir','cTD','cIce','cHg','cQsh','cSct'])o[x]=$(x).value;local('cwc-chg',o);renderCharge()}));
 $('cRef').addEventListener('change',()=>$('cRef').dispatchEvent(new Event('input')));
 $('cPre').addEventListener('click',e=>{const b=e.target.closest('[data-air]');if(!b)return;$('cAir').value=b.dataset.air;$('cAir').dispatchEvent(new Event('input'))});
 Object.keys(KF).concat(['kLb','kOz','kNLb','kNOz']).forEach(id=>$(id).addEventListener('input',()=>{const dr={};for(const k of Object.keys(KF).concat(['kSys','kLb','kOz','kNLb','kNOz']))dr[k]=$(k).value;local('cwc-kdraft',dr);kStatus()}));
