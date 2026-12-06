@@ -52,6 +52,7 @@ legend{font:600 14px "Space Grotesk",sans-serif;padding:0 6px;color:var(--ink)}
 .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px;align-items:end}
 .row3{grid-template-columns:repeat(3,minmax(0,1fr))}
 label{display:block;font-size:13px;color:var(--mut);margin-bottom:10px}
+.syspick+input{margin-top:6px}input[hidden]{display:none!important}
 .where{display:block;font-size:11.5px;line-height:1.3;color:var(--mut);opacity:.85;margin:1px 0 3px}
 input,select,textarea{display:block;width:100%;font:16px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:9px 10px;min-height:44px;margin-top:3px}
 input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--co2);outline-offset:1px}
@@ -85,7 +86,7 @@ details.opt[open]>summary::before{content:"−"}
 <section class="band"><div class="wrap two">
 <form id="f" autocomplete="off">
  <fieldset><legend>System</legend>
-  <div class="row"><label>System<input id="unit" required placeholder="e.g. Fac20 OD3" list="unitList" autocomplete="off"><datalist id="unitList"></datalist></label>
+  <div class="row"><label>System<select id="unitPick" class="syspick"></select><input id="unit" required placeholder="New system name, e.g. Fac20 OD4" autocomplete="off" hidden></label>
   <label>Refrigerant<select id="ref"><option>R-404A</option><option>R-407C</option><option>R-134a</option><option>R-410A</option></select></label>
   <label>Tested on<button type="button" class="i" data-tip="when" aria-label="What is this?">i</button><input id="when" type="datetime-local"></label></div>
   <p class="small mut" id="lastHint" style="margin:-4px 0 10px"></p>
@@ -337,7 +338,7 @@ td button{min-height:36px;padding:4px 10px;font-size:13px}
 <div class="cgrid">
  <div>
   <fieldset><legend>System and room</legend>
-   <label>System<input id="kSys" list="unitList" autocomplete="off" placeholder="Pick or type a system"></label>
+   <label>System<select id="kSysPick" class="syspick"></select><input id="kSys" autocomplete="off" placeholder="New system name" hidden></label>
    <p class="small mut" id="kSysHint" style="margin:-4px 0 10px"></p>
    <div class="row"><label>Refrigerant<select id="cRef"><option>R-404A</option><option>R-407C</option><option>R-134a</option><option>R-410A</option></select></label>
    <label>Room air inlet, °F<span class="where">Room air entering the evap coil</span><input id="cAir" type="number" inputmode="decimal" step="any" value="95"></label></div>
@@ -507,7 +508,7 @@ sh:'Suction line temp minus suction SST. Under 8 °F risks liquid floodback; ove
 cr:'Absolute discharge pressure over absolute suction pressure. It climbs at cold test conditions.',
 nc:'Non-condensables test. Compressor off 20–30 min (flush the valve to speed it up) until the barrel settles, then read head pressure and the liquid temp at the barrel outlet. More than about 10 psi above saturation points to air or nitrogen.',
 est:'Evaporator pressure converted to saturation temperature. Optional.',
-td:'Air inlet temp minus evaporator temp. Over 20 °F suggests ice, dirt or a fan problem. Under about 4 °F is a light load.',
+td:'Room air in minus evaporator temp. With the EPR holding the evap pressure, a warm room gives a big TD: the coil is pulling at full capacity. If the evap pressure is below the EPR setting, a big TD points to ice, dirt or a fan problem. Under about 4 °F is a light load.',
 adp:'Dew point of the air entering the coil. If the coil is colder than this, it\'s pulling moisture.',
 amps:'Average of the three phase readings.',
 imb:'Largest difference from the average, as a percent of it. Over 10% needs checking.',
@@ -610,7 +611,7 @@ function calc(d){
  if(o.evsh!=null&&o.evsh<4)F.push(['a','Low TXV superheat','TXV superheat '+o.evsh.toFixed(0)+' °F: the valve is overfeeding or the load is light. Check the TXV and its bulb.']);
  if(o.evsh!=null&&o.evsh>15)F.push(['a','High TXV superheat','TXV superheat '+o.evsh.toFixed(0)+' °F: the coil is starved. Low charge, a restriction, or the TXV.']);
  if(o.imb!=null&&o.imb>10)F.push(['r','Phase imbalance','Current imbalance '+o.imb.toFixed(0)+'% between phases. Check voltage balance and connections, and the motor windings if voltage is balanced.']);
- if(o.td!=null&&o.td>20)F.push(['a','High coil TD','Coil TD '+o.td.toFixed(0)+' °F is high. Check the coil for ice or dirt and the fans. A starved coil cuts load, so it doesn\'t explain high water use.']);
+ if(o.td!=null&&o.td>20){const frost=o.est<32&&o.adp!=null&&o.est<o.adp;F.push([frost?'a':'n','Coil held cold by EPR',`The coil runs ${o.td.toFixed(0)} °F below the room air: the EPR is holding the evap at ${num(d.evP)} psig (${o.est.toFixed(0)} °F). At a warm room that's expected, and it means the coil is pulling at full capacity.${frost?` The coil is below freezing and below the air's ${o.adp.toFixed(0)} °F dew point, so it will frost: watch it on long runs.`:''} Only if the EPR is set higher than this reading, check for ice, dirt or a fan problem.`])}
  if(o.td!=null&&o.td<4)F.push(['n','Light evap load','Coil TD '+o.td.toFixed(0)+' °F is small: light load on the evaporator. Most of the water load on this system is compressor heat.']);
  o.evLoad=o.thr!=null&&o.compBtu&&m!=='est'?o.thr-o.compBtu:null;o.latShare=o.latent!=null&&o.evLoad>0?o.latent/o.evLoad*100:null;
  if(o.latent!=null&&o.evLoad!=null&&o.latent>o.evLoad*1.05)F.push(['n','Condensate check off','The condensate shows more latent load than the whole evaporator load from the water side. Recheck the collection time, the weight or the water readings.']);
@@ -670,7 +671,7 @@ const FIX={
  'Hot discharge':'Discharge line over 225 °F. Check the liquid quench before raising head pressure.',
  'Low superheat':'Liquid floodback risk at the compressor. Check the liquid quench valve.',
  'High superheat':'High suction superheat pushes discharge temperature up. Check the quench valve is feeding.',
- 'High coil TD':'Evaporator coil TD is high. Check the coil for ice or dirt, and the fans.',
+ 'Coil held cold by EPR':'Expected at a warm room with the EPR holding the evap pressure. Raise the EPR to run the coil warmer (less load, less frost). If the evap pressure is lower than the EPR setting, check for ice, dirt or a fan problem.',
  'Heat balance off':'The readings don\'t add up. Re-take the water temps and flow.',
  'Low TXV superheat':'TXV is overfeeding or the load is light. Check the TXV and its bulb before touching the charge.',
  'High TXV superheat':'Coil is starved. Check for low charge, a restriction, or the TXV.',
@@ -1093,12 +1094,12 @@ function renderKSteps(){const k=kSysKey(),arr=k?sysTests(k):[];
  $('kNameSum').textContent=nOz!=null?fmtLbOz(nOz):'optional';
  $('kSteps').innerHTML=`<div class="scroll"><table class="ksteps"><thead><tr><th>Tested</th><th class="n">Change</th><th class="n">Running total</th><th class="n">Subcool</th><th class="n">TXV SH</th><th class="n">Comp SH</th><th class="n">Discharge</th><th class="n">Flow</th><th class="n">Air in</th></tr></thead><tbody>${rows.slice().reverse().map(({t,run,o})=>`<tr><td>${esc(fdt(t.t))}</td><td class="n">${hasChg(t)?(t.chgDir==='none'?'none':esc(fmtLbOz(chgOzOf(t),true))):'—'}</td><td class="n"><b>${esc(fmtLbOz(run,true))}</b></td><td class="n">${f1(o.sc)}</td><td class="n">${f1(o.evsh)}</td><td class="n">${f1(o.sh)}</td><td class="n">${esc(t.psig||'—')}</td><td class="n">${o.gpm==null?'—':o.gpm.toFixed(1)}</td><td class="n">${esc(t.airT||'—')}</td></tr>`).join('')}</tbody></table></div>`}
 
-function kHints(){const k=kSysKey(),arr=k?sysTests(k):[],last=arr[arr.length-1];
+function kHints(){syncPick('kSys');const k=kSysKey(),arr=k?sysTests(k):[],last=arr[arr.length-1];
  for(const[id,f]of Object.entries(KF)){const el=$(id);el.placeholder=last&&last[f]!=null&&last[f]!==''?'Last '+last[f]:(id==='kLiqP'?'Optional':id==='kEvP'||id==='kEvOut'?'For TXV superheat':'')}
  if(last&&last.ref){$('cRef').value=last.ref}}
 
 function saveRecord(rec){outbox[rec.id]=rec;dels=dels.filter(x=>x!==rec.id);saveOut();sbQueue(rec.id,'up');merge();renderAll();return flush().then(()=>{flushSb();return !outbox[rec.id]})}
-async function kSave(){const name=$('kSys').value.trim();if(!name){$('kMsg').textContent='Pick or type the system first.';$('kSys').focus();return}
+async function kSave(){const name=$('kSys').value.trim();if(!name){$('kMsg').textContent='Choose the system first.';$('kSys').focus();return}
  const r=kRecord();if(!['psig','llt','sucP','sucT','evP','evOutT'].some(k=>(r[k]||'').trim())){$('kMsg').textContent='Enter at least the high-side readings.';return}
  const lb=num($('kLb').value)||0,oz=num($('kOz').value)||0;if(kDir!=='none'&&lb+oz<=0){$('kMsg').textContent='Enter how much was '+(kDir==='rem'?'removed':'added')+', or choose No change.';return}
  const uid=slug(name),now=Date.now(),delta=kDir==='none'?0:(kDir==='add'?1:-1)*(lb*16+oz);
@@ -1108,9 +1109,20 @@ async function kSave(){const name=$('kSys').value.trim();if(!name){$('kMsg').tex
  for(const id of Object.keys(KF)){$(id).value=''}$('kLb').value='';$('kOz').value='';local('cwc-kdraft',null);kHints();kStatus();
  $('kMsg').textContent=`Saved: ${rec.notes.toLowerCase()} on ${name}${synced?'.':' (on this device; it will sync).'} Readings cleared for the next step; grey hints show this step's values.`}
 
+// System pickers: choose a saved system from a list; type a name only for a new one.
+let sysNamesC=[];
+function buildPicks(){sysNamesC=[...new Map(tests.slice().sort((a,b)=>(a.t||0)-(b.t||0)).map(t=>[uidOf(t),t.unit])).values()].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
+ for(const id of ['unit','kSys']){const sel=$(id+'Pick'),keep=sel.value;sel.innerHTML='<option value="">Choose a system…</option>'+sysNamesC.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')+'<option value="__new">+ New system…</option>';if(keep==='__new')sel.value='__new';syncPick(id)}}
+function syncPick(id){if(!sysNamesC)return;const inp=$(id),sel=$(id+'Pick');if(document.activeElement===inp&&!inp.hidden)return;const v=inp.value.trim(),k=v?slug(v):'',m=k?sysNamesC.find(n=>slug(n)===k):null;
+ if(sel.value==='__new'&&!m){inp.hidden=false;return}
+ if(m){sel.value=m;inp.value=m;inp.hidden=true}else if(v){sel.value='__new';inp.hidden=false}else{if(sel.value!=='__new')sel.value='';inp.hidden=sel.value!=='__new'}}
+function pickChanged(id){const inp=$(id),sel=$(id+'Pick');
+ if(sel.value==='__new'){inp.value='';inp.hidden=false;inp.focus()}else{inp.value=sel.value;inp.hidden=true}
+ inp.dispatchEvent(new Event('input',{bubbles:true}))}
+
 function renderAll(){
  renderOverview();renderOut();renderReport();renderTrends();
- {const names=[...new Map(tests.slice().sort((a,b)=>(a.t||0)-(b.t||0)).map(t=>[uidOf(t),t.unit])).values()].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));$('unitList').innerHTML=names.map(n=>`<option value="${esc(n)}"></option>`).join('')}}
+ buildPicks();}
 
 function renderOverview(){
  $('setSum').textContent=`target SCT ${cfg.tSct||95} °F · good approach ${cfg.tApp||8} °F · well ${num(cfg.well)?num(cfg.well)+' gpm':'not set'}`;
@@ -1285,7 +1297,7 @@ setInterval(()=>{if(pendingN()){flush();if(!sbNote.includes('allowed'))flushSb()
 setInterval(()=>{if(!document.hidden)pull()},60000);
 
 async function save(){
- const d=readForm();if(!d.unit.trim()){$('saveMsg').textContent='Enter the system name first.';$('unit').focus();return}
+ const d=readForm();if(!d.unit.trim()){$('saveMsg').textContent='Choose the system first.';$('unit').focus();return}
  const uid=slug(d.unit),now=Date.now(),old=editing&&tests.find(x=>x.id===editing);
  const wt=d.when?new Date(d.when).getTime():NaN,tt=Number.isFinite(wt)?wt:null;
  const rec=old?{...old,...d,id:old.id,uid,t:tt??old.t,edited:now}:{...d,id:uid+'~'+now,uid,t:tt??now};
@@ -1297,12 +1309,12 @@ async function save(){
 const toLocalInput=t=>{const d=new Date(t);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16)};
 function fill(u){for(const k of FIELDS)$(k).value=u[k]??'';if(!u.condType)$('condType').value='liquid';airOptSync();if(u.t)$('when').value=toLocalInput(u.t);setMethod(u.method||'meter');editing=u.id;setSaveLabel();lastHints();renderOut();
  $('saveMsg').textContent='Editing the test from '+fdt(u.t)+'.';location.hash='#log';setTimeout(()=>$('unit').scrollIntoView({block:'center'}),50)}
-function clearForm(){const keep=$('ref').value;$('f').reset();$('airOpt').open=false;$('ncOpt').open=false;$('hrOpt').open=false;$('airOptSum').textContent='optional';$('ref').value=keep;$('gal').value=5;editing=null;setSaveLabel();local('cwc-draft',null);lastHints();renderOut();$('saveMsg').textContent=''}
+function clearForm(){const keep=$('ref').value;$('f').reset();$('unitPick').value='';$('unit').hidden=true;$('airOpt').open=false;$('ncOpt').open=false;$('hrOpt').open=false;$('airOptSum').textContent='optional';$('ref').value=keep;$('gal').value=5;editing=null;setSaveLabel();local('cwc-draft',null);lastHints();renderOut();$('saveMsg').textContent=''}
 // last visit's values as hints when the unit already exists
 const HINT=['psig','liqP','llt','dlt','sucP','sucT','evP','airT','airRH','ewt','lwt','wSup','wRet','gpmIn','fGpm','volts','ampA','ampB','ampC','rla'];
 function optSync(){for(const [d,ks] of [['ncOpt',['offP','offT']],['hrOpt',['fGpm']]])if(ks.some(k=>$(k).value.trim()!==''))$(d).open=true}
 function airOptSync(){optSync();const has=['airNotes','condLb','condOz','condMin'].some(k=>$(k).value.trim()!=='');$('airOptSum').textContent=has?'has entries':'optional';if(has)$('airOpt').open=true}
-function lastHints(){const v=$('unit').value.trim(),k=v?slug(v):'',prev=k?tests.filter(t=>uidOf(t)===k&&t.id!==editing).sort((a,b)=>(b.t||0)-(a.t||0))[0]:null;
+function lastHints(){syncPick('unit');const v=$('unit').value.trim(),k=v?slug(v):'',prev=k?tests.filter(t=>uidOf(t)===k&&t.id!==editing).sort((a,b)=>(b.t||0)-(a.t||0))[0]:null;
  for(const f of HINT){const el=$(f);if(!el)continue;el.placeholder=prev&&prev[f]!=null&&prev[f]!==''?'Last '+prev[f]:(f==='liqP'?'Optional':'')}
  $('lastHint').textContent=prev?`${prev.unit} has ${tests.filter(t=>uidOf(t)===k).length} saved reading${tests.filter(t=>uidOf(t)===k).length>1?'s':''}. Last: ${fdt(prev.t)}. Grey hints show last time's values.`:'';
  if(prev&&!editing&&!$('ref').dataset.touched)$('ref').value=prev.ref||$('ref').value
@@ -1363,6 +1375,7 @@ $('tBody').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 $('cRef').addEventListener('change',()=>$('cRef').dispatchEvent(new Event('input')));
 $('cPre').addEventListener('click',e=>{const b=e.target.closest('[data-air]');if(!b)return;$('cAir').value=b.dataset.air;$('cAir').dispatchEvent(new Event('input'))});
 Object.keys(KF).concat(['kLb','kOz','kNLb','kNOz']).forEach(id=>$(id).addEventListener('input',()=>{const dr={};for(const k of Object.keys(KF).concat(['kSys','kLb','kOz','kNLb','kNOz']))dr[k]=$(k).value;local('cwc-kdraft',dr);kStatus()}));
+['unit','kSys'].forEach(id=>$(id+'Pick').addEventListener('change',()=>pickChanged(id)));
 $('kSys').addEventListener('input',()=>{kHints();renderCharge();const dr=local('cwc-kdraft')||{};dr.kSys=$('kSys').value;local('cwc-kdraft',dr)});
 document.querySelectorAll('[data-kdir]').forEach(b=>b.addEventListener('click',()=>{kDir=b.dataset.kdir;local('cwc-kdir',kDir);kStatus()}));
 $('kSave').addEventListener('click',kSave);
