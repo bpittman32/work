@@ -7,7 +7,8 @@ Field app for checking water use on the water-cooled (water barrel) condensers o
 - **App:** [`condenser-water-check/index.html`](condenser-water-check/index.html). Open it on a phone at https://bpittman32.github.io/work/condenser-water-check/ and use "Add to Home Screen". After the first load it opens without internet.
 - **Saving:** tests are stored in the Supabase table `condenser_tests` and load on any phone or PC that opens the page. The first time, enter the database passcode (kept in Supabase, not in this repo). With no signal, tests are kept on the device and sync when the connection comes back.
 - **Trends:** pick a system to see every reading by date, the net change from its baseline (first reading, or one you choose), and a chart per reading. On visits without a flow reading, flow is estimated from the water rise.
+- **Charging:** pick the refrigerant and the room air inlet temperature; it gives the EPR pressure to set and the coil temperature it means, with a pressure-temperature reference table and charge-check steps.
 - **Reports:** the Reports tab builds a full report, an action list (what to fix first), findings by type, a compressor check, or unit history (before and after), for any period. Copy it as text for email, or print / save it as a PDF.
 - **Supabase table:** [`supabase/condenser_tests.sql`](supabase/condenser_tests.sql).
 
-PT data for R-404A and R-407C was generated with CoolProp 8.1 (bubble and dew, −40 °F to 150 °F in 2 °F steps).
+PT data for R-404A, R-407C, R-134a and R-410A was generated with CoolProp 8.1 (bubble and dew, −60 °F to 160 °F in 2 °F steps).

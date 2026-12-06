@@ -32,12 +32,12 @@ h2{font-size:22px;margin:0 0 12px;line-height:1.2}
 .strip h1{margin:0;font-size:18px;line-height:1.2}
 .sync{font-size:13px;color:var(--mut)}.sync.warn{color:var(--amb);font-weight:600}
 .tabs{display:flex;gap:2px;margin-left:auto;flex-wrap:wrap}
-.tabs a{font:600 14px Inter,sans-serif;color:var(--mut);text-decoration:none;padding:8px 12px;border-radius:6px;min-height:40px;display:inline-flex;align-items:center}
+.tabs a{font:600 14px Inter,sans-serif;color:var(--mut);text-decoration:none;padding:8px 10px;border-radius:6px;min-height:40px;display:inline-flex;align-items:center}
 .tabs a[aria-current=page]{background:var(--zone);color:var(--co2)}
 .strip .wrap{align-items:center}
 @media(max-width:600px){.strip h1{width:100%}.tabs{margin-left:0}.sync{order:3;width:100%}}
 </style>
-<header class="strip"><div class="wrap"><h1>Condenser water check</h1><nav class="tabs" aria-label="Views"><a href="#log" id="tLog" aria-current="page">Log a unit</a><a href="#overview" id="tOv">Overview</a><a href="#trends" id="tTr">Trends</a><a href="#reports" id="tRep">Reports</a></nav><div class="sync" id="sync">Connecting to saved log…</div></div></header>
+<header class="strip"><div class="wrap"><h1>Condenser water check</h1><nav class="tabs" aria-label="Views"><a href="#log" id="tLog" aria-current="page">Log a unit</a><a href="#overview" id="tOv">Overview</a><a href="#trends" id="tTr">Trends</a><a href="#charging" id="tChg">Charging</a><a href="#reports" id="tRep">Reports</a></nav><div class="sync" id="sync">Connecting to saved log…</div></div></header>
 <style>.passbox{display:flex;gap:8px;align-items:end;flex-wrap:wrap;padding:12px max(4vw,14px);background:var(--zone);border-bottom:1px solid var(--line)}.passbox[hidden]{display:none}.passbox label{margin:0;flex:1 1 200px;max-width:320px}</style>
 <div id="passBox" class="passbox" hidden><label>Passcode for the test database<input id="passIn" autocomplete="off" autocapitalize="off" spellcheck="false"></label><button class="pri" id="passGo" type="button">Connect</button></div>
 <div id="vLog">
@@ -85,7 +85,7 @@ details.opt[open]>summary::before{content:"−"}
 <form id="f" autocomplete="off">
  <fieldset><legend>Unit</legend>
   <div class="row"><label>Unit ID<input id="unit" required placeholder="e.g. Room 4 cond 2" list="unitList" autocomplete="off"><datalist id="unitList"></datalist></label>
-  <label>Refrigerant<select id="ref"><option>R-404A</option><option>R-407C</option></select></label>
+  <label>Refrigerant<select id="ref"><option>R-404A</option><option>R-407C</option><option>R-134a</option><option>R-410A</option></select></label>
   <label>Tested on<button type="button" class="i" data-tip="when" aria-label="What is this?">i</button><input id="when" type="datetime-local"></label></div>
   <p class="small mut" id="lastHint" style="margin:-4px 0 10px"></p>
  </fieldset>
@@ -312,6 +312,60 @@ td button{min-height:36px;padding:4px 10px;font-size:13px}
 </div></section>
 </div>
 
+<style>
+.cgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:20px;align-items:start}
+@media(max-width:860px){.cgrid{grid-template-columns:1fr}}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 12px}
+.presets button{min-height:36px;padding:4px 12px;font-size:14px;font-weight:500;border-radius:18px}
+.presets button.on{background:var(--co);border-color:var(--co);color:#fff}
+.epr{border:1px solid var(--line);border-radius:8px;padding:16px 18px;box-shadow:0 1px 2px rgba(10,20,60,.06)}
+.epr .lab{font-size:13px;color:var(--mut)}
+.epr .val{font:600 clamp(40px,9vw,58px)/1 "Space Grotesk",sans-serif;white-space:nowrap;margin:2px 0 4px}
+.epr .val small{font-size:.38em;font-weight:500;color:var(--mut)}
+.epr .why{margin:10px 0 0;font-size:15px;max-width:60ch}
+.ptab{font-size:14px;margin-top:6px}
+.ptab td,.ptab th{white-space:nowrap;padding:6px 10px}
+.ptab tr.hit td{background:color-mix(in srgb,var(--co) 14%,transparent);font-weight:600}
+.chk ol{padding-left:22px;margin:6px 0}.chk li{margin:6px 0;max-width:70ch}
+</style>
+<div id="vChg" hidden>
+<section class="band"><div class="wrap">
+<div class="cgrid">
+ <div>
+  <fieldset><legend>Room condition</legend>
+   <div class="row"><label>Refrigerant<select id="cRef"><option>R-404A</option><option>R-407C</option><option>R-134a</option><option>R-410A</option></select></label>
+   <label>Room air inlet, °F<input id="cAir" type="number" inputmode="decimal" step="any" value="95"></label></div>
+   <div class="presets" id="cPre" aria-label="Common room conditions"></div>
+   <div class="row"><label>Coil colder than the air by, °F<button type="button" class="i" data-tip="ctd" aria-label="What is this?">i</button><input id="cTD" type="number" inputmode="decimal" step="any" value="15"></label>
+   <label>Coldest coil without icing, °F<button type="button" class="i" data-tip="cice" aria-label="What is this?">i</button><input id="cIce" type="number" inputmode="decimal" step="any" value="30"></label></div>
+  </fieldset>
+ </div>
+ <div>
+  <div class="epr" aria-live="polite">
+   <div class="lab">Set the EPR to</div>
+   <div class="val" id="cOut">—</div>
+   <div class="lab" id="cCoil"></div>
+   <p class="why" id="cWhy"></p>
+  </div>
+ </div>
+</div>
+<div class="blk"><h2 id="cTabH">Pressure and coil temperature</h2>
+ <div class="scroll"><table class="ptab"><thead><tr><th class="n">Coil °F</th><th class="n">EPR setting</th><th>Room air it suits</th></tr></thead><tbody id="cTab"></tbody></table></div>
+ <p class="small mut" id="cNote"></p>
+</div>
+<details class="opt chk" id="cChk"><summary>Checking the charge on these systems</summary>
+ <ol>
+  <li>Run the EPR in manual at its setting for the condition and let the system settle 15 minutes.</li>
+  <li>Judge the charge at the warmest condition the system runs: that's when the coil holds the most refrigerant and the barrel the least. At the cold end the same correct charge shows much higher subcooling.</li>
+  <li>At the warm end aim for a solid liquid column (clear sight glass) with about 5–10 °F subcooling. At a moderate condition, stop removing charge at about 15 °F.</li>
+  <li>Remove charge in small steps. Log a reading after each with the weight removed (lb and oz) in Notes, so Trends shows head pressure and subcooling against charge.</li>
+  <li>Stop and add back if you see bubbles in the sight glass, subcooling under about 5 °F at the warm end, rising superheat, a hunting TXV or falling suction pressure.</li>
+  <li>At the warm end also check amps at or under RLA and the discharge line under 225 °F.</li>
+ </ol>
+</details>
+</div></section>
+</div>
+
 <div id="vRep" hidden>
 <section class="band"><div class="wrap">
 <div class="rhead"><h2 style="margin:0 0 12px">Reports</h2></div>
@@ -320,7 +374,7 @@ td button{min-height:36px;padding:4px 10px;font-size:13px}
  <label>Period<select id="rPer"><option value="all">All tests</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="year">This year</option><option value="custom">Custom dates</option></select></label>
  <label class="rcus" hidden>From<input id="rFrom" type="date"></label>
  <label class="rcus" hidden>To<input id="rTo" type="date"></label>
- <label>Units<select id="rWho"><option value="">All units</option><option value="sel">Ticked on Overview</option><option value="R-404A">R-404A only</option><option value="R-407C">R-407C only</option></select></label>
+ <label>Units<select id="rWho"><option value="">All units</option><option value="sel">Ticked on Overview</option><option value="R-404A">R-404A only</option><option value="R-407C">R-407C only</option><option value="R-134a">R-134a only</option><option value="R-410A">R-410A only</option></select></label>
  <label>Find unit<input id="rFind" type="search" placeholder="Name contains"></label>
 </div>
 <div class="racts"><button type="button" id="rCopy">Copy as text</button><button type="button" id="rPrint">Print or save PDF</button><span class="small mut" id="rMsg" style="align-self:center"></span></div>
@@ -358,7 +412,7 @@ td button{min-height:36px;padding:4px 10px;font-size:13px}
 </div></section>
 
 <div id="tip" role="tooltip" hidden></div>
-<script id="pt" type="application/json">{"R404A":[[-40,4.9,4.3],[-38,5.9,5.3],[-36,7.0,6.3],[-34,8.0,7.4],[-32,9.2,8.5],[-30,10.3,9.6],[-28,11.5,10.8],[-26,12.8,12.0],[-24,14.1,13.3],[-22,15.4,14.6],[-20,16.8,16.0],[-18,18.3,17.4],[-16,19.8,18.9],[-14,21.3,20.4],[-12,22.9,22.0],[-10,24.6,23.6],[-8,26.3,25.3],[-6,28.0,27.0],[-4,29.8,28.8],[-2,31.7,30.7],[0,33.7,32.6],[2,35.7,34.6],[4,37.7,36.6],[6,39.8,38.7],[8,42.0,40.9],[10,44.3,43.1],[12,46.6,45.4],[14,49.0,47.8],[16,51.5,50.2],[18,54.0,52.7],[20,56.6,55.3],[22,59.3,57.9],[24,62.0,60.7],[26,64.8,63.5],[28,67.8,66.4],[30,70.7,69.3],[32,73.8,72.4],[34,77.0,75.5],[36,80.2,78.7],[38,83.5,82.0],[40,86.9,85.4],[42,90.4,88.8],[44,94.0,92.4],[46,97.6,96.0],[48,101.4,99.8],[50,105.3,103.6],[52,109.2,107.5],[54,113.3,111.6],[56,117.4,115.7],[58,121.7,119.9],[60,126.0,124.2],[62,130.4,128.7],[64,135.0,133.2],[66,139.7,137.8],[68,144.4,142.6],[70,149.3,147.4],[72,154.3,152.4],[74,159.4,157.5],[76,164.6,162.7],[78,169.9,168.0],[80,175.4,173.4],[82,181.0,179.0],[84,186.7,184.7],[86,192.5,190.5],[88,198.4,196.4],[90,204.5,202.4],[92,210.7,208.6],[94,217.0,214.9],[96,223.5,221.4],[98,230.0,228.0],[100,236.8,234.7],[102,243.6,241.5],[104,250.7,248.5],[106,257.8,255.7],[108,265.1,263.0],[110,272.6,270.4],[112,280.2,278.0],[114,287.9,285.8],[116,295.8,293.7],[118,303.9,301.7],[120,312.1,309.9],[122,320.5,318.3],[124,329.0,326.9],[126,337.7,335.6],[128,346.6,344.5],[130,355.7,353.6],[132,364.9,362.8],[134,374.3,372.3],[136,384.0,381.9],[138,393.7,391.7],[140,403.7,401.7],[142,413.9,412.0],[144,424.3,422.4],[146,434.9,433.0],[148,445.7,443.9],[150,456.8,455.0]],"R407C":[[-40,2.7,-2.3],[-38,3.7,-1.6],[-36,4.6,-0.8],[-34,5.6,-0.0],[-32,6.6,0.8],[-30,7.7,1.6],[-28,8.8,2.5],[-26,10.0,3.5],[-24,11.2,4.4],[-22,12.4,5.4],[-20,13.7,6.5],[-18,15.1,7.6],[-16,16.5,8.7],[-14,17.9,9.9],[-12,19.4,11.1],[-10,20.9,12.3],[-8,22.5,13.7],[-6,24.2,15.0],[-4,25.9,16.4],[-2,27.7,17.9],[0,29.5,19.4],[2,31.4,21.0],[4,33.3,22.6],[6,35.3,24.3],[8,37.4,26.1],[10,39.5,27.9],[12,41.7,29.8],[14,44.0,31.7],[16,46.3,33.7],[18,48.7,35.7],[20,51.2,37.9],[22,53.8,40.1],[24,56.4,42.3],[26,59.1,44.7],[28,61.9,47.1],[30,64.7,49.6],[32,67.7,52.1],[34,70.7,54.8],[36,73.8,57.5],[38,77.0,60.3],[40,80.2,63.2],[42,83.6,66.1],[44,87.0,69.2],[46,90.6,72.3],[48,94.2,75.5],[50,97.9,78.8],[52,101.7,82.2],[54,105.6,85.7],[56,109.6,89.3],[58,113.7,93.0],[60,117.9,96.8],[62,122.2,100.7],[64,126.7,104.7],[66,131.2,108.8],[68,135.8,113.0],[70,140.5,117.3],[72,145.4,121.7],[74,150.3,126.2],[76,155.4,130.9],[78,160.5,135.6],[80,165.8,140.5],[82,171.2,145.5],[84,176.8,150.6],[86,182.4,155.8],[88,188.2,161.2],[90,194.1,166.7],[92,200.1,172.3],[94,206.2,178.1],[96,212.5,183.9],[98,218.9,189.9],[100,225.5,196.1],[102,232.1,202.4],[104,239.0,208.8],[106,245.9,215.4],[108,253.0,222.1],[110,260.2,229.0],[112,267.6,236.1],[114,275.1,243.2],[116,282.8,250.6],[118,290.6,258.1],[120,298.6,265.8],[122,306.7,273.6],[124,315.0,281.6],[126,323.4,289.8],[128,332.0,298.1],[130,340.7,306.6],[132,349.7,315.3],[134,358.7,324.2],[136,368.0,333.3],[138,377.4,342.6],[140,387.0,352.0],[142,396.7,361.7],[144,406.7,371.6],[146,416.8,381.7],[148,427.1,392.0],[150,437.5,402.5]]}</script>
+<script id="pt" type="application/json">{"R404A":[[-60,-3.14,-3.59],[-58,-2.48,-2.95],[-56,-1.79,-2.27],[-54,-1.06,-1.57],[-52,-0.31,-0.83],[-50,0.48,-0.06],[-48,1.29,0.74],[-46,2.15,1.58],[-44,3.04,2.45],[-42,3.96,3.36],[-40,4.93,4.3],[-38,5.93,5.28],[-36,6.97,6.3],[-34,8.05,7.37],[-32,9.17,8.47],[-30,10.34,9.61],[-28,11.54,10.8],[-26,12.8,12.03],[-24,14.09,13.31],[-22,15.44,14.64],[-20,16.83,16.01],[-18,18.28,17.43],[-16,19.77,18.9],[-14,21.31,20.42],[-12,22.91,22.0],[-10,24.56,23.62],[-8,26.27,25.31],[-6,28.03,27.05],[-4,29.85,28.84],[-2,31.72,30.7],[0,33.66,32.61],[2,35.66,34.58],[4,37.72,36.62],[6,39.84,38.72],[8,42.03,40.88],[10,44.28,43.11],[12,46.6,45.41],[14,48.99,47.78],[16,51.45,50.21],[18,53.98,52.72],[20,56.59,55.3],[22,59.26,57.95],[24,62.02,60.68],[26,64.84,63.48],[28,67.75,66.36],[30,70.74,69.32],[32,73.8,72.37],[34,76.95,75.49],[36,80.18,78.7],[38,83.5,81.99],[40,86.9,85.37],[42,90.39,88.84],[44,93.97,92.39],[46,97.64,96.04],[48,101.41,99.78],[50,105.26,103.61],[52,109.21,107.54],[54,113.26,111.56],[56,117.41,115.69],[58,121.65,119.91],[60,126.0,124.23],[62,130.45,128.66],[64,135.0,133.2],[66,139.66,137.84],[68,144.43,142.58],[70,149.31,147.44],[72,154.3,152.41],[74,159.4,157.49],[76,164.61,162.69],[78,169.95,168.0],[80,175.4,173.43],[82,180.96,178.99],[84,186.66,184.66],[86,192.47,190.46],[88,198.41,196.38],[90,204.47,202.43],[92,210.67,208.62],[94,217.0,214.93],[96,223.45,221.38],[98,230.05,227.96],[100,236.78,234.68],[102,243.65,241.54],[104,250.66,248.54],[106,257.81,255.69],[108,265.11,262.98],[110,272.55,270.42],[112,280.15,278.01],[114,287.9,285.76],[116,295.8,293.66],[118,303.86,301.72],[120,312.08,309.95],[122,320.47,318.33],[124,329.02,326.89],[126,337.73,335.61],[128,346.62,344.51],[130,355.68,353.58],[132,364.92,362.84],[134,374.35,372.28],[136,383.95,381.9],[138,393.75,391.72],[140,403.74,401.74],[142,413.93,411.96],[144,424.32,422.39],[146,434.92,433.03],[148,445.73,443.9],[150,456.77,455.01],[152,468.05,466.36],[154,479.56,477.98],[156,491.34,489.88],[158,503.39,502.11],[160,515.75,514.76]],"R407C":[[-60,-4.59,-7.86],[-58,-3.99,-7.41],[-56,-3.36,-6.94],[-54,-2.71,-6.45],[-52,-2.03,-5.94],[-50,-1.31,-5.4],[-48,-0.57,-4.83],[-46,0.21,-4.23],[-44,1.02,-3.61],[-42,1.86,-2.95],[-40,2.75,-2.27],[-38,3.66,-1.55],[-36,4.62,-0.81],[-34,5.61,-0.03],[-32,6.64,0.79],[-30,7.72,1.64],[-28,8.83,2.53],[-26,9.99,3.45],[-24,11.2,4.42],[-22,12.44,5.42],[-20,13.74,6.47],[-18,15.08,7.55],[-16,16.47,8.68],[-14,17.91,9.86],[-12,19.4,11.08],[-10,20.95,12.35],[-8,22.55,13.66],[-6,24.2,15.03],[-4,25.91,16.45],[-2,27.67,17.91],[0,29.49,19.44],[2,31.38,21.01],[4,33.32,22.64],[6,35.33,24.33],[8,37.4,26.08],[10,39.53,27.89],[12,41.73,29.76],[14,44.0,31.69],[16,46.34,33.68],[18,48.74,35.74],[20,51.22,37.87],[22,53.77,40.07],[24,56.4,42.33],[26,59.1,44.67],[28,61.88,47.08],[30,64.73,49.57],[32,67.67,52.13],[34,70.69,54.76],[36,73.79,57.48],[38,76.97,60.28],[40,80.24,63.16],[42,83.59,66.12],[44,87.04,69.17],[46,90.57,72.3],[48,94.2,75.52],[50,97.91,78.83],[52,101.72,82.24],[54,105.63,85.74],[56,109.64,89.33],[58,113.74,93.02],[60,117.94,96.81],[62,122.25,100.69],[64,126.66,104.69],[66,131.17,108.78],[68,135.79,112.98],[70,140.52,117.29],[72,145.35,121.7],[74,150.3,126.23],[76,155.36,130.87],[78,160.53,135.63],[80,165.83,140.5],[82,171.23,145.49],[84,176.76,150.6],[86,182.41,155.84],[88,188.18,161.2],[90,194.07,166.69],[92,200.09,172.3],[94,206.24,178.05],[96,212.52,183.93],[98,218.93,189.95],[100,225.47,196.1],[102,232.14,202.4],[104,238.96,208.83],[106,245.9,215.42],[108,252.99,222.14],[110,260.23,229.02],[112,267.6,236.05],[114,275.12,243.24],[116,282.79,250.58],[118,290.6,258.09],[120,298.57,265.75],[122,306.69,273.58],[124,314.96,281.58],[126,323.4,289.76],[128,331.99,298.1],[130,340.74,306.63],[132,349.65,315.33],[134,358.73,324.23],[136,367.98,333.3],[138,377.39,342.58],[140,386.98,352.04],[142,396.74,361.71],[144,406.67,371.58],[146,416.78,381.66],[148,427.07,391.96],[150,437.55,402.47],[152,448.2,413.21],[154,459.04,424.18],[156,470.07,435.39],[158,481.29,446.84],[160,492.69,458.54]],"R134a":[[-60,-10.69,-10.69],[-58,-10.42,-10.42],[-56,-10.14,-10.14],[-54,-9.84,-9.84],[-52,-9.53,-9.53],[-50,-9.19,-9.19],[-48,-8.85,-8.85],[-46,-8.48,-8.48],[-44,-8.1,-8.1],[-42,-7.69,-7.69],[-40,-7.27,-7.27],[-38,-6.83,-6.83],[-36,-6.36,-6.36],[-34,-5.87,-5.87],[-32,-5.37,-5.37],[-30,-4.83,-4.83],[-28,-4.28,-4.28],[-26,-3.7,-3.7],[-24,-3.09,-3.09],[-22,-2.46,-2.46],[-20,-1.8,-1.8],[-18,-1.11,-1.11],[-16,-0.39,-0.39],[-14,0.35,0.35],[-12,1.13,1.13],[-10,1.94,1.94],[-8,2.78,2.78],[-6,3.65,3.65],[-4,4.56,4.56],[-2,5.5,5.5],[0,6.47,6.47],[2,7.49,7.49],[4,8.54,8.54],[6,9.63,9.63],[8,10.76,10.76],[10,11.93,11.93],[12,13.14,13.14],[14,14.4,14.4],[16,15.7,15.7],[18,17.04,17.04],[20,18.43,18.43],[22,19.86,19.86],[24,21.35,21.35],[26,22.88,22.88],[28,24.46,24.46],[30,26.09,26.09],[32,27.77,27.77],[34,29.51,29.51],[36,31.3,31.3],[38,33.14,33.14],[40,35.05,35.05],[42,37.0,37.0],[44,39.02,39.02],[46,41.1,41.1],[48,43.24,43.24],[50,45.44,45.44],[52,47.7,47.7],[54,50.03,50.03],[56,52.42,52.42],[58,54.88,54.88],[60,57.41,57.41],[62,60.01,60.01],[64,62.67,62.67],[66,65.41,65.41],[68,68.22,68.22],[70,71.11,71.11],[72,74.07,74.07],[74,77.11,77.11],[76,80.22,80.22],[78,83.42,83.42],[80,86.69,86.69],[82,90.05,90.05],[84,93.49,93.49],[86,97.01,97.01],[88,100.62,100.62],[90,104.32,104.32],[92,108.1,108.1],[94,111.98,111.98],[96,115.94,115.94],[98,120.0,120.0],[100,124.16,124.16],[102,128.4,128.4],[104,132.75,132.75],[106,137.19,137.19],[108,141.73,141.73],[110,146.38,146.38],[112,151.12,151.12],[114,155.98,155.98],[116,160.93,160.93],[118,166.0,166.0],[120,171.17,171.17],[122,176.45,176.45],[124,181.84,181.84],[126,187.35,187.35],[128,192.98,192.98],[130,198.72,198.72],[132,204.57,204.57],[134,210.55,210.55],[136,216.65,216.65],[138,222.88,222.88],[140,229.23,229.23],[142,235.7,235.7],[144,242.31,242.31],[146,249.04,249.04],[148,255.91,255.91],[150,262.92,262.92],[152,270.06,270.06],[154,277.34,277.34],[156,284.76,284.76],[158,292.32,292.32],[160,300.03,300.03]],"R410A":[[-60,0.25,0.19],[-58,1.11,1.05],[-56,2.01,1.94],[-54,2.95,2.88],[-52,3.93,3.86],[-50,4.95,4.88],[-48,6.02,5.94],[-46,7.13,7.05],[-44,8.29,8.21],[-42,9.5,9.41],[-40,10.76,10.66],[-38,12.06,11.97],[-36,13.42,13.32],[-34,14.84,14.73],[-32,16.3,16.19],[-30,17.83,17.71],[-28,19.41,19.28],[-26,21.05,20.92],[-24,22.75,22.61],[-22,24.51,24.37],[-20,26.34,26.19],[-18,28.23,28.07],[-16,30.18,30.03],[-14,32.21,32.05],[-12,34.31,34.13],[-10,36.47,36.29],[-8,38.71,38.53],[-6,41.03,40.83],[-4,43.42,43.22],[-2,45.89,45.68],[0,48.44,48.22],[2,51.07,50.84],[4,53.78,53.54],[6,56.57,56.33],[8,59.46,59.21],[10,62.43,62.17],[12,65.49,65.22],[14,68.64,68.36],[16,71.89,71.6],[18,75.23,74.93],[20,78.67,78.36],[22,82.21,81.88],[24,85.84,85.51],[26,89.58,89.24],[28,93.43,93.07],[30,97.38,97.01],[32,101.44,101.06],[34,105.61,105.21],[36,109.89,109.48],[38,114.28,113.86],[40,118.79,118.36],[42,123.42,122.97],[44,128.17,127.71],[46,133.04,132.56],[48,138.03,137.54],[50,143.15,142.64],[52,148.4,147.88],[54,153.77,153.24],[56,159.28,158.73],[58,164.93,164.36],[60,170.71,170.12],[62,176.63,176.02],[64,182.69,182.07],[66,188.89,188.25],[68,195.24,194.58],[70,201.74,201.06],[72,208.38,207.69],[74,215.18,214.47],[76,222.13,221.4],[78,229.24,228.49],[80,236.51,235.74],[82,243.94,243.15],[84,251.54,250.73],[86,259.3,258.47],[88,267.23,266.38],[90,275.34,274.46],[92,283.62,282.72],[94,292.07,291.16],[96,300.71,299.77],[98,309.53,308.57],[100,318.53,317.56],[102,327.73,326.73],[104,337.11,336.09],[106,346.69,345.65],[108,356.47,355.41],[110,366.45,365.37],[112,376.63,375.54],[114,387.02,385.91],[116,397.62,396.49],[118,408.44,407.29],[120,419.47,418.31],[122,430.73,429.55],[124,442.2,441.02],[126,453.91,452.72],[128,465.85,464.66],[130,478.03,476.84],[132,490.45,489.26],[134,503.12,501.93],[136,516.03,514.86],[138,529.2,528.04],[140,542.63,541.5],[142,556.33,555.23],[144,570.3,569.24],[146,584.54,583.53],[148,599.07,598.13],[150,613.89,613.02],[152,629.01,628.24],[154,644.44,643.78],[156,660.18,659.67],[158,676.25,675.93],[160,692.67,692.61]]}</script>
 <script>
 {
 const PT=JSON.parse(document.getElementById('pt').textContent);
@@ -413,11 +467,15 @@ cond:'Optional. Weigh what drains off the coil over a timed period. The app turn
 latent:'Condensate rate × heat per lb (1,060 BTU/lb as water, 1,204 as frost). The moisture-removal part of the evaporator load.',
 evload:'Heat to water minus compressor heat: the evaporator load the condenser is rejecting. Needs a measured flow plus volts, amps and phase.',
 latshare:'Latent load as a share of the evaporator load from the water side. The rest is sensible (air cooling). If it comes out over 100%, a reading is off.',
+ctd:'How much colder than the room air the coil must run to pull heat out of it. 10–20 °F is typical; 15 °F is the default.',
+cice:'The coldest you want the coil in a warm room. About 30 °F keeps it right around freezing for full capacity without icing up (70 psig on R-404A).',
 map:'Each dot is a unit: water rise across, approach up. Dot size is flow, colour is its worst finding. Good: big rise, small approach. Too much water: valve set low or not closing. Head too low: raise the setpoint. Fouled or charge: clean the barrel, check subcooling.'};
 const IB=k=>`<button type="button" class="i" data-tip="${k}" aria-label="What is this?">i</button>`;
-function satT(ref,p,col){const r=PT[ref==='R-407C'?'R407C':'R404A'];if(p==null)return null;
+const REFS=['R-404A','R-407C','R-134a','R-410A'];
+const ptKey=ref=>{const k=String(ref||'').replace('-','');return PT[k]?k:'R404A'};
+function satT(ref,p,col){const r=PT[ptKey(ref)];if(p==null)return null;
  for(let i=0;i<r.length-1;i++){const a=r[i][col],b=r[i+1][col];if(p>=a&&p<=b)return r[i][0]+(p-a)/(b-a)*(r[i+1][0]-r[i][0])}return null}
-function satP(ref,t,col){const r=PT[ref==='R-407C'?'R407C':'R404A'];if(t==null)return null;
+function satP(ref,t,col){const r=PT[ptKey(ref)];if(t==null)return null;
  for(let i=0;i<r.length-1;i++){const a=r[i][0],b=r[i+1][0];if(t>=a&&t<=b)return r[i][col]+(t-a)/(b-a)*(r[i+1][col]-r[i][col])}return null}
 
 function calc(d){
@@ -784,6 +842,31 @@ async function setBaseline(id){const arr=sysTests(tCur);const now=Date.now();
   outbox[rec.id]=rec;sbQueue(rec.id,'up')}}
  saveOut();merge();renderAll();await flush();flushSb()}
 
+// ---- charging: EPR setting from room air --------------------------------------
+// EPR is a floor on evaporator pressure, i.e. the coldest the coil may get.
+// Coil target = room air − coil TD, but no colder than needed: when the room is
+// warm enough, hold the coil at the no-ice limit instead.
+const CPRE=[-5,5,17,35,47,62,67,82,95,115,120];
+const fmtP=p=>p==null?'—':p<0?`${(-p*2.036).toFixed(1)} inHg vac`:`${p.toFixed(p<20?1:0)} psig`;
+function eprFor(ref,coil){const b=satP(ref,coil,1),d=satP(ref,coil,2);return b==null||d==null?null:(b+d)/2}
+function renderCharge(){if($('vChg').hidden)return;
+ const ref=$('cRef').value,air=num($('cAir').value),td=num($('cTD').value)??15,ice=num($('cIce').value)??30;
+ $('cPre').innerHTML=CPRE.map(v=>`<button type="button" data-air="${v}"${air===v?' class="on"':''}>${v} °F</button>`).join('');
+ let coil=null,why='';
+ if(air!=null){const want=air-td;
+  if(want>=ice){coil=ice;why=`Warm room. A coil about ${td} °F below the air would be ${want.toFixed(0)} °F, so the EPR only needs to stop the coil icing: it holds the coil at or above ${ice} °F, and the coil runs warmer than that on its own whenever the load is high.`+(ptKey(ref)==='R404A'&&Math.round(ice)===30?' On R-404A that is the 70 psig setting.':'')}
+  else{coil=want;why=`${want<32?'Cold room. The coil has to run about '+td+' °F colder than the air to hold the room, which puts it below freezing: expect frost and defrost cycles at this condition.':'Cool room. The coil has to run about '+td+' °F colder than the air to hold the room, which keeps it just above freezing.'}`}}
+ const p=coil!=null?eprFor(ref,coil):null;
+ $('cOut').innerHTML=p==null?'—':p<0?`${(-p*2.036).toFixed(1)} <small>inHg vacuum</small>`:`${p.toFixed(p<20?1:0)} <small>psig</small>`;
+ $('cCoil').textContent=coil==null?'Enter the room air inlet temperature.':`Coil about ${coil.toFixed(0)} °F (saturation at that pressure)${ptKey(ref)==='R407C'?', midpoint of the R-407C glide':''}.`;
+ $('cWhy').textContent=why+(p!=null&&p<0?' That pressure is below atmospheric: check the compressor and EPR are rated to run in a vacuum.':'');
+ // reference table
+ const rows=[];for(let c=-40;c<=60;c+=5)rows.push(c);
+ const hit=coil!=null?rows.reduce((a,b)=>Math.abs(b-coil)<Math.abs(a-coil)?b:a,rows[0]):null;
+ $('cTabH').textContent='Pressure and coil temperature, '+ref;
+ $('cTab').innerHTML=rows.map(c=>{const pp=eprFor(ref,c);return `<tr${c===hit?' class="hit"':''}><td class="n">${c}</td><td class="n">${esc(fmtP(pp))}</td><td>${c+10} to ${c+20} °F</td></tr>`}).join('');
+ $('cNote').textContent=`"Room air it suits" assumes the coil runs 10–20 °F colder than the air. Pressures are saturation from CoolProp${ptKey(ref)==='R407C'?'; R-407C uses the midpoint of bubble and dew':''}.`}
+
 function renderAll(){
  renderOverview();renderOut();renderReport();renderTrends();
  {const names=[...new Map(tests.slice().sort((a,b)=>(a.t||0)-(b.t||0)).map(t=>[uidOf(t),t.unit])).values()].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));$('unitList').innerHTML=names.map(n=>`<option value="${esc(n)}"></option>`).join('')}}
@@ -986,8 +1069,8 @@ function lastHints(){const v=$('unit').value.trim(),k=v?slug(v):'',prev=k?tests.
 let cfgT=null;function cfgChanged(){cfg={well:$('well').value,tSct:$('tSct').value,tApp:$('tApp').value};renderAll();
  clearTimeout(cfgT);cfgT=setTimeout(async()=>{local('cwc-cfg',cfg);if(db&&canWrite){try{await db.doc('config/loop').set(cfg)}catch(e){}}},900)}
 
-function route(){const hsh=location.hash,ov=hsh==='#overview',rp=hsh==='#reports',tr=hsh==='#trends',lg=!ov&&!rp&&!tr;$('vLog').hidden=!lg;$('vNotes').hidden=!lg;$('vOv').hidden=!ov;$('vRep').hidden=!rp;$('vTr').hidden=!tr;if(tr)renderTrends();
- ['tLog','tOv','tTr','tRep'].forEach((t,i)=>{const on=[lg,ov,tr,rp][i];on?$(t).setAttribute('aria-current','page'):$(t).removeAttribute('aria-current')});if(rp)renderReport();
+function route(){const hsh=location.hash,ov=hsh==='#overview',rp=hsh==='#reports',tr=hsh==='#trends',cg=hsh==='#charging',lg=!ov&&!rp&&!tr&&!cg;$('vChg').hidden=!cg;if(cg)renderCharge();$('vLog').hidden=!lg;$('vNotes').hidden=!lg;$('vOv').hidden=!ov;$('vRep').hidden=!rp;$('vTr').hidden=!tr;if(tr)renderTrends();
+ ['tLog','tOv','tTr','tChg','tRep'].forEach((t,i)=>{const on=[lg,ov,tr,cg,rp][i];on?$(t).setAttribute('aria-current','page'):$(t).removeAttribute('aria-current')});if(rp)renderReport();
  if(ov)renderOverview();hideTip()}
 addEventListener('hashchange',route);
 
@@ -1030,6 +1113,10 @@ $('tBody').addEventListener('change',e=>{const k=e.target.dataset&&e.target.data
 $('tBody').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.classList.contains('i'))return;
  if(b.dataset.ted){const u=tests.find(x=>x.id===b.dataset.ted);if(u)fill(u)}
  if(b.dataset.tbase)setBaseline(b.dataset.tbase)});
+{const cs=local('cwc-chg');if(cs){for(const k of ['cRef','cAir','cTD','cIce'])if(cs[k]!=null)$(k).value=cs[k]}}
+['cRef','cAir','cTD','cIce'].forEach(k=>$(k).addEventListener('input',()=>{local('cwc-chg',{cRef:$('cRef').value,cAir:$('cAir').value,cTD:$('cTD').value,cIce:$('cIce').value});renderCharge()}));
+$('cRef').addEventListener('change',()=>$('cRef').dispatchEvent(new Event('input')));
+$('cPre').addEventListener('click',e=>{const b=e.target.closest('[data-air]');if(!b)return;$('cAir').value=b.dataset.air;$('cAir').dispatchEvent(new Event('input'))});
 $('save').addEventListener('click',save);$('clr').addEventListener('click',clearForm);
 document.querySelectorAll('[data-show]').forEach(b=>b.addEventListener('click',()=>{showAll=b.dataset.show==='all';document.querySelectorAll('[data-show]').forEach(x=>x.classList.toggle('on',x===b));renderOverview()}));
 ['oSort','oFilt'].forEach(k=>$(k).addEventListener('change',renderOverview));$('oFind').addEventListener('input',renderOverview);
