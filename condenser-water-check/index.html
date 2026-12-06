@@ -131,8 +131,9 @@ details.opt[open]>summary::before{content:"−"}
  </fieldset>
  <fieldset><legend>Compressor<button type="button" class="i" data-tip="comp" aria-label="What is this?">i</button></legend>
   <div class="row row3"><label>Amps A<input id="ampA" type="number" inputmode="decimal" step="any"></label><label>Amps B<input id="ampB" type="number" inputmode="decimal" step="any"></label><label>Amps C<input id="ampC" type="number" inputmode="decimal" step="any"></label></div>
-  <div class="row row3"><label>Volts<input id="volts" type="number" inputmode="decimal" step="any"></label><label>Nameplate RLA<input id="rla" type="number" inputmode="decimal" step="any"></label>
+  <div class="row row3"><label>Volts<input id="volts" type="number" inputmode="decimal" step="any"></label><label>Nameplate RLA<span class="where">Kept with the system</span><input id="rla" type="number" inputmode="decimal" step="any"></label>
   <label>Phase<select id="ph"><option value="3">3</option><option value="1">1</option></select></label></div>
+  <label>Compressor model<span class="where">Kept with the system: fills in on its next test</span><input id="compModel" type="text" autocomplete="off" placeholder="Optional"></label>
  </fieldset>
  <fieldset><legend>Valve check</legend>
   <label>Water still runs with compressor off?<button type="button" class="i" data-tip="leak" aria-label="What is this?">i</button><select id="leak"><option value="">Not checked</option><option value="no">No — valve closes</option><option value="yes">Yes — still flowing</option></select></label>
@@ -481,7 +482,7 @@ const f1=v=>v==null?'—':v.toFixed(1);
 const f0=v=>v==null?'—':Math.round(v).toLocaleString();
 const COLORS=['#1240e0','#e0476a','#0f9d7a','#f0a400','#7a3ff2','#00a3d9','#c2591d','#5b6b8c'];
 let method='meter',tests=[],cfg={well:null,tSct:95,tApp:8},db=null,canWrite=true;
-const FIELDS0=['unit','ref','when','psig','evP','evOutT','airT','airRH','airNotes','condLb','condOz','condMin','condType','dlt','llt','liqP','ewt','lwt','gal','sec','gpmIn','evap','volts','ampA','ampB','ampC','rla','sucP','sucT','wSup','wRet','fGpm','fGal','fSec','ph','leak','offP','offT','notes'];
+const FIELDS0=['unit','ref','when','psig','evP','evOutT','airT','airRH','airNotes','condLb','condOz','condMin','condType','dlt','llt','liqP','ewt','lwt','gal','sec','gpmIn','evap','volts','ampA','ampB','ampC','rla','compModel','sucP','sucT','wSup','wRet','fGpm','fGal','fSec','ph','leak','offP','offT','notes'];
 
 const FIELDS=FIELDS0.filter(k=>document.getElementById(k));
 const TIPS={
@@ -837,7 +838,7 @@ function secCharge(S){const by=new Map();for(const t of S.all){const k=uidOf(t);
  return {key:'chg',h:'Charge work',p:[rows.length?'Charge removed and added in this period, from the Charge tab steps.':'No charge changes logged in this period.'],
   t:rows.length?{c:['System','Steps','Removed','Added','Net','Nameplate','About now','Subcooling'],n:[1,2,3,4,5,6],r:rows}:null}}
 
-const DETAIL_IN=[['Refrigerant','ref',''],['Room air in','airT','°F'],['Room air RH','airRH','%'],['Discharge pressure','psig','psig'],['Liquid pressure','liqP','psig'],['Liquid line temp','llt','°F'],['Discharge line temp','dlt','°F'],['Suction pressure','sucP','psig'],['Suction line temp','sucT','°F'],['Evap pressure','evP','psig'],['Evap outlet temp','evOutT','°F'],['Water in temp','ewt','°F'],['Water out temp','lwt','°F'],['Water in pressure','wSup','psig'],['Water out pressure','wRet','psig'],['Flow (meter)','gpmIn','gpm'],['Flow, valve full open','fGpm','gpm'],['Volts','volts','V'],['Amps A / B / C',null,'A'],['Nameplate RLA','rla','A'],['Water with compressor off',null,''],['Standing pressure / liquid temp',null,'']];
+const DETAIL_IN=[['Refrigerant','ref',''],['Room air in','airT','°F'],['Room air RH','airRH','%'],['Discharge pressure','psig','psig'],['Liquid pressure','liqP','psig'],['Liquid line temp','llt','°F'],['Discharge line temp','dlt','°F'],['Suction pressure','sucP','psig'],['Suction line temp','sucT','°F'],['Evap pressure','evP','psig'],['Evap outlet temp','evOutT','°F'],['Water in temp','ewt','°F'],['Water out temp','lwt','°F'],['Water in pressure','wSup','psig'],['Water out pressure','wRet','psig'],['Flow (meter)','gpmIn','gpm'],['Flow, valve full open','fGpm','gpm'],['Volts','volts','V'],['Amps A / B / C',null,'A'],['Compressor model','compModel',''],['Nameplate RLA','rla','A'],['Water with compressor off',null,''],['Standing pressure / liquid temp',null,'']];
 function detailRows(u){const out=[];for(const [l,k,un] of DETAIL_IN){let v;
   if(l==='Amps A / B / C')v=[u.ampA,u.ampB,u.ampC].some(x=>x)?[u.ampA||'—',u.ampB||'—',u.ampC||'—'].join(' / ')+' A':'';
   else if(l==='Water with compressor off')v=u.leak==='yes'?'Still runs':u.leak==='no'?'Valve closes':'';
@@ -1304,7 +1305,9 @@ function airOptSync(){optSync();const has=['airNotes','condLb','condOz','condMin
 function lastHints(){const v=$('unit').value.trim(),k=v?slug(v):'',prev=k?tests.filter(t=>uidOf(t)===k&&t.id!==editing).sort((a,b)=>(b.t||0)-(a.t||0))[0]:null;
  for(const f of HINT){const el=$(f);if(!el)continue;el.placeholder=prev&&prev[f]!=null&&prev[f]!==''?'Last '+prev[f]:(f==='liqP'?'Optional':'')}
  $('lastHint').textContent=prev?`${prev.unit} has ${tests.filter(t=>uidOf(t)===k).length} saved reading${tests.filter(t=>uidOf(t)===k).length>1?'s':''}. Last: ${fdt(prev.t)}. Grey hints show last time's values.`:'';
- if(prev&&!editing&&!$('ref').dataset.touched)$('ref').value=prev.ref||$('ref').value}
+ if(prev&&!editing&&!$('ref').dataset.touched)$('ref').value=prev.ref||$('ref').value
+ // fixed per system: carry forward from the latest test that has them
+ if(k&&!editing)for(const f of ['rla','compModel']){const el=$(f);if(el.value.trim()&&!el.dataset.auto)continue;const src=tests.filter(t=>uidOf(t)===k&&t[f]!=null&&String(t[f]).trim()!=='').sort((a,b)=>(b.t||0)-(a.t||0))[0];el.value=src?src[f]:'';el.dataset.auto=src?'1':''}}
 
 let cfgT=null;function cfgChanged(){cfg={well:$('well').value,tSct:$('tSct').value,tApp:$('tApp').value};renderAll();
  clearTimeout(cfgT);cfgT=setTimeout(async()=>{local('cwc-cfg',cfg);if(db&&canWrite){try{await db.doc('config/loop').set(cfg)}catch(e){}}},900)}
@@ -1344,7 +1347,7 @@ $('rOut').addEventListener('input',e=>{const q=e.target;if(!q.dataset||!q.datase
 $('rOut').addEventListener('toggle',e=>{const d=e.target;if(!d.classList||!d.classList.contains('rsec'))return;openSec[d.dataset.k]=d.open;local('cwc-opensec',openSec);if(d.open&&d.dataset.k==='hist')drawHist()},true);
 addEventListener('beforeprint',()=>document.querySelectorAll('#rOut .rsec').forEach(d=>d.open=true));
 $('rPdf').addEventListener('click',exportPdf);
-$('unit').addEventListener('input',lastHints);['airNotes','condLb','condOz','condMin'].forEach(k=>$(k).addEventListener('input',airOptSync));$('ref').addEventListener('change',()=>{$('ref').dataset.touched=1});
+$('unit').addEventListener('input',lastHints);['rla','compModel'].forEach(k=>$(k).addEventListener('input',()=>{$(k).dataset.auto=''}));['airNotes','condLb','condOz','condMin'].forEach(k=>$(k).addEventListener('input',airOptSync));$('ref').addEventListener('change',()=>{$('ref').dataset.touched=1});
 $('tSys').addEventListener('change',()=>{tCur=$('tSys').value;local('cwc-tsys',tCur);renderTrends()});
 $('tAdd').addEventListener('click',()=>{const arr=sysTests(tCur);if(!arr.length)return;const last=arr[arr.length-1];clearForm();$('unit').value=last.unit;$('ref').value=last.ref||$('ref').value;lastHints();location.hash='#log';setTimeout(()=>{$('when').scrollIntoView({block:'center'})},50)});
 $('tBody').addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.met;if(!k)return;tMetrics=e.target.checked?[...new Set(tMetrics.concat(k))]:tMetrics.filter(x=>x!==k);local('cwc-tmet',tMetrics);renderTrends()});
