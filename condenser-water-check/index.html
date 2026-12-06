@@ -271,6 +271,8 @@ td button{min-height:36px;padding:4px 10px;font-size:13px}
 .hleg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;margin-top:6px}.hleg span{display:inline-flex;align-items:center;gap:6px}.hleg em{width:14px;height:3px;border-radius:2px;display:inline-block}
 @media(max-width:600px){.rbars{grid-template-columns:minmax(0,8.5em) minmax(0,1fr) 4.6em;font-size:13px}}
 @media print{.rsec>summary::before,.sysbtn,.sysp,.rx{display:none!important}}
+.rep .fl2{list-style:none;padding:0;margin:6px 0 10px}.rep .fl2 li{margin:4px 0;line-height:1.4}.rep .fl2 svg{vertical-align:-2px;margin-right:4px}
+.rep .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;align-items:start}
 .rep .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:14px 0 4px}
 .rep .kpis div{border:1px solid var(--line);border-radius:8px;padding:8px 10px}
 .rep .kpis b{display:block;font:600 22px/1.1 "Space Grotesk",sans-serif;white-space:nowrap}
@@ -429,7 +431,7 @@ td button{min-height:36px;padding:4px 10px;font-size:13px}
  <label>Systems<select id="rWho"><option value="">All systems</option><option value="sel">Ticked on Overview</option><option value="R-404A">R-404A only</option><option value="R-407C">R-407C only</option><option value="R-134a">R-134a only</option><option value="R-410A">R-410A only</option></select></label>
  <label>Find system<input id="rFind" type="search" placeholder="Name contains"></label>
 </div>
-<div class="racts"><button type="button" id="rCopy">Copy as text</button><button type="button" id="rPrint">Print or save PDF</button><span class="small mut" id="rMsg" style="align-self:center"></span></div>
+<div class="racts"><button type="button" id="rPdf">Export PDF</button><span class="small mut" id="rMsg" style="align-self:center"></span></div>
 <article class="rep vz" id="rOut"></article>
 </div></section>
 </div>
@@ -793,7 +795,7 @@ function refreshChart(key){if(!lastS)return;const b=$('rcb-'+key);if(b)b.innerHT
  const btn=document.querySelector(`[data-sys="${key}"] b`);if(btn)btn.textContent=sysLabel(key,lastS);if(key==='hist')drawHist()}
 
 function buildReport(){const S=repScope(),type=$('rType').value;lastS=S;
- const secs=type==='action'?[secSummary(S),secAction(S)]:type==='findings'?[secSummary(S),secFindings(S)]:type==='comp'?[secComp(S)]:type==='hist'?[secHist(S)]:[secSummary(S),secAction(S),secFindings(S),secComp(S),secHist(S)];
+ const secs=type==='action'?[secSummary(S),secAction(S)]:type==='findings'?[secSummary(S),secFindings(S)]:type==='comp'?[secComp(S)]:type==='hist'?[secHist(S)]:[secSummary(S),secWater(S),secAction(S),secFindings(S),secDetail(S),secComp(S),secCharge(S),secHist(S),secMethods()];
  const title=$('rType').selectedOptions[0].textContent.replace(/:.*/,'');
  return {title:'Refrigeration system check: '+title.toLowerCase(),meta:`${S.label} · made ${new Date().toLocaleString([],{year:'numeric',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})} · target SCT ${cfg.tSct||95} °F`,secs}}
 
@@ -801,9 +803,10 @@ function tblHtml(t){return `<div class="scroll"><table><thead><tr>${t.c.map((c,i
 function secHtml(s,lvl){const H=lvl?'h4':'h3';let h=lvl?`<${H}>${s.k?icon(s.k):''}${esc(s.h)}</${H}>`:'';
  if(s.kpis)h+=`<div class="kpis">${s.kpis.map(([b,t])=>`<div><b>${esc(b)}</b><span>${esc(t)}</span></div>`).join('')}</div>`;
  for(const p of s.p||[])if(p)h+=`<p>${esc(p)}</p>`;
- if(!lvl&&s.key&&lastS&&lastS.lat.length)h+=chartBlock(s.key,lastS);
+ if(!lvl&&s.key&&CHART_TITLE[s.key]&&lastS&&lastS.lat.length)h+=chartBlock(s.key,lastS);
  if(s.ol)h+=s.ol.length?`<ol>${s.ol.map(i=>`<li><span class="tag">${icon(i.k)}${esc(i.head)}</span><div class="small mut">${esc(i.sub)}</div>${i.body.map(b=>`<div>${esc(b)}</div>`).join('')}</li>`).join('')}</ol>`:'';
- if(s.t)h+=tblHtml(s.t);
+ if(s.ol2&&s.ol2.length)h+=`<ul class="fl2">${s.ol2.map(i=>`<li>${icon(i.k)}<b>${esc(i.head)}</b> ${esc(i.body)}</li>`).join('')}</ul>`;
+ if(s.t&&s.t2)h+=`<div class="two">${tblHtml(s.t)}${tblHtml(s.t2)}</div>`;else if(s.t)h+=tblHtml(s.t);
  for(const x of s.sub||[])h+=secHtml(x,1);
  if(!lvl)return `<details class="rsec" data-k="${s.key}"${openSec[s.key]===false?'':' open'}><summary><h3>${esc(s.h)}</h3></summary><div class="rsb">${h}</div></details>`;
  return h}
@@ -811,18 +814,120 @@ function renderReport(){if($('vRep').hidden)return;const R=buildReport();
  $('rOut').innerHTML=`<div class="rtitle">${esc(R.title)}</div><div class="small mut">${esc(R.meta)}</div><div class="rx"><button type="button" class="lnk small" id="rOpenAll">Open all</button> · <button type="button" class="lnk small" id="rCloseAll">Close all</button></div>`+R.secs.map(s=>secHtml(s,0)).join('');
  histRO.disconnect();document.querySelectorAll('#rOut [data-hist] svg').forEach(v=>histRO.observe(v));drawHist()}
 
-function tblText(t){const w=t.c.map((c,i)=>Math.min(i===t.w?60:28,Math.max(c.length,...t.r.map(r=>String(r[i]).length))));
- const line=r=>r.map((v,i)=>{v=String(v);if(v.length>w[i])v=v.slice(0,w[i]-1)+'…';return (t.n||[]).includes(i)?v.padStart(w[i]):v.padEnd(w[i])}).join('  ').trimEnd();
- return [line(t.c),w.map(x=>'-'.repeat(x)).join('  '),...(t.r.length?t.r.map(line):['None'])].join('\n')}
-function secText(s,lvl){const L=[];const lab={r:'[PROBLEM] ',a:'[WATCH] ',g:'',n:''};
- L.push(lvl?'-- '+(s.k?lab[s.k]:'')+s.h:s.h.toUpperCase());
- if(s.kpis)L.push(s.kpis.map(([b,t])=>t+': '+b).join(' | '));
- for(const p of s.p||[])if(p)L.push(p);
- if(s.ol)s.ol.forEach((i,n)=>{L.push(`${n+1}. ${lab[i.k]||''}${i.head}`,`   ${i.sub}`,...i.body.map(b=>'   '+b))});
- if(s.t)L.push(tblText(s.t));
- for(const x of s.sub||[])L.push('',secText(x,1));
- return L.join('\n')}
-function reportText(){const R=buildReport();return [R.title.toUpperCase(),R.meta,'',...R.secs.map(s=>secText(s,0)+'\n')].join('\n')}
+// ---- in-depth sections (full report) -----------------------------------------
+const gpd=g=>g==null?'—':Math.round(g*1440).toLocaleString();
+function secWater(S){const rows=S.lat.slice().sort((a,b)=>(b.o.gpm||0)-(a.o.gpm||0));
+ const tot=rows.reduce((s,r)=>s+(r.o.gpm||0),0),sav=rows.reduce((s,r)=>s+(r.o.save||0),0),well=num(cfg.well);
+ const est=rows.filter(r=>r.o.floor||r.u.method==='est').length;
+ return {key:'water',h:'Water use',p:[rows.length?`Latest tests use ${tot.toFixed(1)} gpm in total, about ${gpd(tot)} gallons a day if they ran continuously${well?`, against a well supply of ${well} gpm`:''}. Holding the ${cfg.tSct||95} °F target SCT with a ${cfg.tApp||8} °F approach would cut that by about ${sav.toFixed(1)} gpm (${gpd(sav)} gallons a day, ${Math.round(sav*1440*365/1e6*10)/10} million gallons a year).`:'No tests in this period.',
+  est?`${est} system${est>1?'s use':' uses'} an estimated flow rather than a meter or bucket reading.`:''].filter(Boolean),
+  t:{c:['System','gpm','Rise °F','Approach','Heat to water','Flow at target','Could save','Gal/day saved'],n:[1,2,3,4,5,6,7],
+   r:rows.map(({u,o})=>[u.unit,o.gpm==null?'—':(o.floor?'≥':'')+n2(o.gpm),n1(o.dt),n1(o.app),o.thr==null?'—':f0(o.thr)+' BTU/h',o.newGpm==null?'—':n2(o.newGpm),o.save?n2(o.save):'—',o.save?gpd(o.save):'—'])}}}
+
+function secCharge(S){const by=new Map();for(const t of S.all){const k=uidOf(t);by.set(k,(by.get(k)||[]).concat(t))}
+ const rows=[...by.values()].filter(a=>a.some(hasChg)).map(a=>{a.sort((x,y)=>(x.t||0)-(y.t||0));const all=sysTests(uidOf(a[0]));
+  const rem=a.reduce((s,t)=>s+Math.min(0,chgOzOf(t)),0),add=a.reduce((s,t)=>s+Math.max(0,chgOzOf(t)),0),net=rem+add,steps=a.filter(t=>hasChg(t)&&t.chgDir!=='none').length;
+  const nm=[...all].reverse().find(t=>num(t.nameLb)!=null||num(t.nameOz)!=null),nOz=nm?(num(nm.nameLb)||0)*16+(num(nm.nameOz)||0):null,runAll=all.reduce((s,t)=>s+chgOzOf(t),0);
+  const sc0=calc(a[0]).sc,sc1=calc(a[a.length-1]).sc;
+  return [a[a.length-1].unit,String(steps),fmtLbOz(rem,true),fmtLbOz(add,true),fmtLbOz(net,true),nOz==null?'—':fmtLbOz(nOz),nOz==null?'—':fmtLbOz(nOz+runAll),sc0==null||sc1==null?'—':`${sc0.toFixed(1)} → ${sc1.toFixed(1)} °F`]});
+ return {key:'chg',h:'Charge work',p:[rows.length?'Charge removed and added in this period, from the Charge tab steps.':'No charge changes logged in this period.'],
+  t:rows.length?{c:['System','Steps','Removed','Added','Net','Nameplate','About now','Subcooling'],n:[1,2,3,4,5,6],r:rows}:null}}
+
+const DETAIL_IN=[['Refrigerant','ref',''],['Room air in','airT','°F'],['Air RH','airRH','%'],['Discharge pressure','psig','psig'],['Liquid pressure','liqP','psig'],['Liquid line temp','llt','°F'],['Discharge line temp','dlt','°F'],['Suction pressure','sucP','psig'],['Suction line temp','sucT','°F'],['Evap pressure','evP','psig'],['Evap outlet temp','evOutT','°F'],['Water in','ewt','°F'],['Water out','lwt','°F'],['Water supply','wSup','psig'],['Water return','wRet','psig'],['Flow (meter)','gpmIn','gpm'],['Flow, valve full open','fGpm','gpm'],['Volts','volts','V'],['Amps A / B / C',null,'A'],['Nameplate RLA','rla','A'],['Water with compressor off',null,''],['Standing pressure / liquid temp',null,'']];
+function detailRows(u){const out=[];for(const [l,k,un] of DETAIL_IN){let v;
+  if(l==='Amps A / B / C')v=[u.ampA,u.ampB,u.ampC].some(x=>x)?[u.ampA||'—',u.ampB||'—',u.ampC||'—'].join(' / ')+' A':'';
+  else if(l==='Water with compressor off')v=u.leak==='yes'?'Still runs':u.leak==='no'?'Valve closes':'';
+  else if(l==='Standing pressure / liquid temp')v=u.offP||u.offT?`${u.offP||'—'} psig / ${u.offT||'—'} °F`:'';
+  else v=u[k]!=null&&u[k]!==''?u[k]+(un?' '+un:''):'';
+  if(v)out.push([l,String(v)])}
+ out.unshift(['Flow method',{meter:'Flowmeter',bucket:'Bucket'+(u.gal&&u.sec?` (${u.gal} gal in ${u.sec} s)`:''),est:'Estimated from heat load'}[u.method||'meter']]);
+ if(u.evap)out.push(['Evaporator load entered',u.evap+' BTU/h']);
+ if(u.condLb||u.condOz)out.push(['Condensate',`${u.condLb||0} lb ${u.condOz||0} oz over ${u.condMin||'—'} min (${u.condType==='frost'?'frost':'water'})`]);
+ return out}
+function calcRows(o){const R=[['SCT',o.sct,'°F',1],['Subcooling',o.sc,'°F',1],['Superheat at compressor',o.sh,'°F',1],['TXV superheat',o.evsh,'°F',1],['Compression ratio',o.cr,'',1],['Water rise',o.dt,'°F',1],['Approach',o.app,'°F',1],['Flow used',o.gpm,'gpm',2],['Heat to water',o.thr,'BTU/h',0],['Water ΔP',o.wdp,'psi',1],['Valve headroom',o.hr,'×',1],['Flow at target SCT',o.newGpm,'gpm',2],['Could save',o.save,'gpm',2],['Evap temp',o.est,'°F',1],['Coil TD',o.td,'°F',1],['Air dew point',o.adp,'°F',1],['Average amps',o.amps,'A',1],['Phase imbalance',o.imb,'%',1],['% of RLA',o.pctRla,'%',0],['Compressor heat',o.compBtu,'BTU/h',0],['Share of water heat',o.share,'%',0],['Condensate',o.condLbh,'lb/h',2],['Latent load',o.latent,'BTU/h',0],['Standing vs saturation',o.nc,'psi',1]];
+ return R.filter(r=>r[1]!=null).map(([l,v,un,dp])=>[l,(dp===0?Math.round(v).toLocaleString():v.toFixed(dp))+(un?' '+un:'')])}
+function secDetail(S){const rows=S.lat.slice().sort((a,b)=>SEV[a.o.worst]-SEV[b.o.worst]||(a.u.unit||'').localeCompare(b.u.unit||'',undefined,{numeric:true}));
+ return {key:'det',h:'System details',p:['The latest test of each system in this period: every reading entered, every calculated result, and the findings with what to do.'],
+  sub:rows.map(({u,o})=>{const all=sysTests(uidOf(u)).filter(t=>S.all.includes(t)),first=all[0],fo=first&&first!==u?calc(first):null;
+   const fl=o.flags.filter(f=>f[0]!=='g');const p=[`Tested ${fdt(u.t)}${all.length>1?` · ${all.length} tests in this period`:''}. Status: ${statusWord[o.worst]}. Compressor: ${o.comp.k}${o.comp.k!=='Not checked'?' ('+o.comp.t.replace(/\.$/,'')+')':''}.`];
+   if(fo){const ch=(a,b,l,un,dp)=>a!=null&&b!=null?`${l} ${a.toFixed(dp)} → ${b.toFixed(dp)} ${un}`:null;const parts=[ch(fo.gpm,o.gpm,'flow','gpm',2),ch(fo.dt,o.dt,'rise','°F',1),ch(fo.app,o.app,'approach','°F',1),ch(fo.sc,o.sc,'subcooling','°F',1)].filter(Boolean);if(parts.length)p.push('Since '+fdt(first.t)+': '+parts.join(', ')+'.')}
+   if(u.notes)p.push('Notes: '+u.notes);if(u.airNotes)p.push('Air side: '+u.airNotes);
+   return {h:u.unit,k:o.worst,p,ol2:fl.map(f=>({k:f[0],head:f[1],body:FIX[f[1]]||f[2]})),
+    t:{c:['Reading','Value'],n:[1],r:detailRows(u)},t2:{c:['Calculated','Value'],n:[1],r:calcRows(o)}}})}}
+
+function secMethods(){return {key:'meth',h:'Methods and limits',p:[
+ 'Saturation temperatures come from CoolProp pressure–temperature tables for R-404A, R-407C, R-134a and R-410A. SCT is the saturation temperature at the discharge pressure (the midpoint of bubble and dew for R-407C). Subcooling is the bubble point at the liquid pressure, or the discharge pressure when no liquid pressure is entered, minus the liquid line temperature. Superheat is the suction line temperature minus the dew point at suction pressure; TXV superheat uses the evap pressure and evap outlet temperature.',
+ 'Heat to water = 500 × gpm × water rise. Approach = SCT − water out. Compressor heat = volts × average amps × 1.732 (3-phase) × 0.85 power factor × 3.412 BTU/h per watt. A compressor is ruled out when amps are at or under RLA, the discharge line is under 225 °F and the water heat is more than the compressor heat.',
+ `Flow at target assumes the same heat load with the Penn valve raised until SCT reaches the ${cfg.tSct||95} °F target and water leaves at the target minus a ${cfg.tApp||8} °F approach. Gallons a day assume continuous running. On visits without a flow reading, Trends estimates flow from the water rise relative to the baseline, assuming the same heat load.`,
+ 'Thresholds: rise under 10 °F wastes water, 10–15 °F has room to cut flow; approach over 15 °F with head at target means fouling or charge; subcooling over 15 °F with a large approach suggests overcharge; standing pressure more than 10 psi above saturation suggests non-condensables; discharge line over 225 °F, phase imbalance over 10 %, TXV superheat under 4 or over 15 °F, and compressor superheat under 8 °F are flagged.']}}
+
+// ---- PDF export --------------------------------------------------------------
+const pdfLibSrc=()=>STANDALONE?['vendor/jspdf.umd.min.js','vendor/jspdf.plugin.autotable.min.js']:['https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js','https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js'];
+let pdfLibs=null;
+function loadPdfLibs(){if(window.jspdf&&window.jspdf.jsPDF&&window.jspdf.jsPDF.API.autoTable)return Promise.resolve();
+ if(pdfLibs)return pdfLibs;
+ const one=src=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('load'));document.head.appendChild(s)});
+ const L=pdfLibSrc();pdfLibs=one(L[0]).then(()=>one(L[1])).catch(e=>{pdfLibs=null;throw e});return pdfLibs}
+// Helvetica only covers Latin-1, so swap the few symbols it lacks.
+const pt=s=>String(s??'').replace(/−/g,'-').replace(/Δ/g,'d').replace(/→/g,'to').replace(/≥/g,'>=').replace(/≤/g,'<=').replace(/≈/g,'~').replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/[^\x00-\xff…–—•·°×]/g,'');
+const PC={r:[220,60,61],a:[230,160,10],g:[10,172,35],n:[140,144,160],ink:[20,22,30],mut:[95,100,115],line:[214,219,232],co:[18,64,224],zone:[238,242,255]};
+function pdfReport(){const R=buildReport(),S=lastS;const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'pt',format:'letter'});
+ const W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight(),M=48,CW=W-2*M;let y=M;
+ const col=c=>doc.setTextColor(...c),fill=c=>doc.setFillColor(...c),draw=c=>doc.setDrawColor(...c);
+ const need=h=>{if(y+h>H-M){doc.addPage();y=M}};
+ const text=(s,size,style,c,gap)=>{doc.setFont('helvetica',style||'normal');doc.setFontSize(size);col(c||PC.ink);const lines=doc.splitTextToSize(pt(s),CW);for(const ln of lines){need(size*1.35);doc.text(ln,M,y+size);y+=size*1.35}y+=gap??4};
+ const shape=(k,x,cy,r)=>{fill(PC[k]||PC.n);draw(PC[k]||PC.n);if(k==='r')doc.rect(x-r,cy-r,2*r,2*r,'F');else if(k==='a')doc.triangle(x,cy-r*1.15,x+r*1.1,cy+r*.8,x-r*1.1,cy+r*.8,'F');else doc.circle(x,cy,r,'F')};
+ const table=(t,opts)=>{if(!t||!t.r||!t.r.length)return;doc.autoTable({startY:y,margin:{left:M,right:M},head:[t.c.map(pt)],body:t.r.map(r=>r.map(pt)),styles:{font:'helvetica',fontSize:8.5,cellPadding:3,textColor:PC.ink,lineColor:PC.line,lineWidth:.5,overflow:'linebreak'},headStyles:{fillColor:PC.zone,textColor:PC.ink,fontStyle:'bold'},
+  columnStyles:Object.fromEntries((t.n||[]).map(i=>[i,{halign:'right'}])),theme:'grid',...(opts||{})});y=doc.lastAutoTable.finalY+10};
+ const bars=(title,items,max,ref)=>{if(!items.length)return;const rowH=15,h=22+items.length*rowH+8;need(h);
+  doc.setFont('helvetica','bold');doc.setFontSize(10);col(PC.ink);doc.text(pt(title),M,y+10);y+=20;const nx=M+130,bw=CW-130-70;
+  for(const i of items){shape(i.k||'n',M+4,y+5,3.2);doc.setFont('helvetica','normal');doc.setFontSize(8.5);col(PC.ink);doc.text(pt(i.name).slice(0,26),M+12,y+8);
+   fill(PC.zone);doc.rect(nx,y,bw,10,'F');const c=PC[i.k||'n'];fill(c);doc.rect(nx,y,Math.max(0,i.v)/max*bw,10,'F');
+   if(i.v2>0){draw(c);doc.setLineWidth(.8);doc.rect(nx+i.v/max*bw+1.5,y+.5,i.v2/max*bw-1.5,9,'S');for(let xx=nx+i.v/max*bw+4;xx<nx+(i.v+i.v2)/max*bw-1;xx+=4)doc.line(xx,y+9.5,Math.min(xx+3,nx+(i.v+i.v2)/max*bw-1),y+.5)}
+   if(ref){draw(PC.mut);doc.setLineWidth(1);doc.setLineDashPattern([2,2],0);doc.line(nx+ref/max*bw,y-2,nx+ref/max*bw,y+12);doc.setLineDashPattern([],0)}
+   col(PC.ink);doc.setFont('helvetica','bold');doc.text(pt(i.label),W-M,y+8,{align:'right'});y+=rowH}y+=8};
+ const lines=(title,series)=>{if(!series.length)return;const h=200;need(h+30);doc.setFont('helvetica','bold');doc.setFontSize(10);col(PC.ink);doc.text(pt(title),M,y+10);y+=18;
+  const L=M+30,T=y,PW=CW-40,PH=h-40;let t0=Math.min(...series.flat().map(p=>p.t)),t1=Math.max(...series.flat().map(p=>p.t));if(t1-t0<864e5){t0-=864e5;t1+=864e5}
+  const gm=Math.max(1,...series.flat().map(p=>p.g))*1.12,X=t=>L+(t-t0)/(t1-t0)*PW,Y=g=>T+PH-g/gm*PH;doc.setLineWidth(.5);draw(PC.line);doc.setFontSize(8);col(PC.mut);doc.setFont('helvetica','normal');
+  const st=gm>20?5:gm>8?2:1;for(let v=0;v<=gm;v+=st){doc.line(L,Y(v),L+PW,Y(v));doc.text(String(v),L-4,Y(v)+3,{align:'right'})}
+  for(let i=0;i<=4;i++){const tt=t0+(t1-t0)*i/4;doc.text(pt(new Date(tt).toLocaleDateString([],{month:'short',day:'numeric'})),X(tt),T+PH+12,{align:i===0?'left':i===4?'right':'center'})}
+  const CC=[[37,125,224],[244,114,48],[0,184,148],[242,166,0],[238,127,172],[0,138,23],[106,76,226],[236,70,71]];
+  series.forEach((s,i)=>{draw(CC[i]);fill(CC[i]);doc.setLineWidth(1.6);for(let j=1;j<s.length;j++)doc.line(X(s[j-1].t),Y(s[j-1].g),X(s[j].t),Y(s[j].g));for(const p of s)doc.circle(X(p.t),Y(p.g),2.6,'F')});
+  y=T+PH+20;let lx=M;doc.setFontSize(8.5);series.forEach((s,i)=>{const nm=pt(s[0].u.unit);const w=doc.getTextWidth(nm)+24;if(lx+w>W-M){lx=M;y+=12}fill(CC[i]);doc.rect(lx,y-5,12,3,'F');col(PC.ink);doc.text(nm,lx+16,y);lx+=w});y+=16};
+ const chartFor=key=>{const rows=pickRows(key,S);
+  if(key==='sum'){const it=rows.filter(r=>r.o.gpm).sort((a,b)=>b.o.gpm-a.o.gpm).map(r=>{const need=r.o.save!=null?r.o.gpm-r.o.save:r.o.gpm;return {name:r.u.unit,k:r.o.worst,v:need,v2:r.o.gpm-need,label:n1(r.o.gpm)+' gpm'}});bars('Flow by system (solid: needed at target SCT; striped: could be saved)',it,Math.max(1,...it.map(i=>i.v+i.v2)))}
+  if(key==='act'){const it=rows.filter(r=>r.o.save>0.005).sort((a,b)=>b.o.save-a.o.save).map(r=>({name:r.u.unit,k:r.o.worst,v:r.o.save,v2:0,label:n2(r.o.save)+' gpm'}));bars('Water that could be saved, by system',it,Math.max(0.01,...it.map(i=>i.v)))}
+  if(key==='find'){const g=new Map();for(const r of rows)for(const f of r.o.flags)if(f[0]==='r'||f[0]==='a'){const e=g.get(f[1])||{k:f[0],n:0};e.n++;g.set(f[1],e)}
+   const it=[...g.entries()].sort((a,b)=>SEV[a[1].k]-SEV[b[1].k]||b[1].n-a[1].n).map(([name,e])=>({name,k:e.k,v:e.n,v2:0,label:e.n+(e.n===1?' system':' systems')}));bars('Systems with each finding',it,Math.max(1,rows.length))}
+  if(key==='comp'){const vk={'Ruled out':'g',Suspect:'r','Not checked':'n'};const it=rows.filter(r=>r.o.pctRla!=null).sort((a,b)=>b.o.pctRla-a.o.pctRla).map(r=>({name:r.u.unit,k:vk[r.o.comp.k]||'n',v:r.o.pctRla,v2:0,label:r.o.pctRla.toFixed(0)+'%'}));bars('Compressor amps as % of RLA (dashed line: 100%)',it,Math.max(110,...it.map(i=>i.v)),100)}
+  if(key==='hist'){const sel=rows.map(r=>uidOf(r.u));const series=sel.map(k=>S.all.filter(t=>uidOf(t)===k).sort((a,b)=>(a.t||0)-(b.t||0)).map(t=>({t:t.t||0,g:calc(t).gpm,u:t})).filter(p=>p.g!=null)).filter(s=>s.length).slice(0,8);lines('Flow over time (gpm)',series)}};
+ // cover
+ fill(PC.co);doc.rect(0,0,W,6,'F');doc.setFont('helvetica','bold');doc.setFontSize(22);col(PC.ink);const tl=doc.splitTextToSize(pt(R.title.replace(/^./,c=>c.toUpperCase())),CW);doc.text(tl,M,y+22);y+=22+tl.length*26;
+ text(R.meta,10,'normal',PC.mut,2);text(`Settings: target SCT ${cfg.tSct||95} °F · good approach ${cfg.tApp||8} °F · well supply ${num(cfg.well)?num(cfg.well)+' gpm':'not set'}`,10,'normal',PC.mut,12);
+ for(const s of R.secs){need(150);draw(PC.line);doc.setLineWidth(.8);doc.line(M,y,W-M,y);y+=8;text(s.h,15,'bold',PC.ink,4);
+  if(s.kpis){const per=Math.min(4,s.kpis.length),cw=(CW-(per-1)*8)/per;for(let i=0;i<s.kpis.length;i+=per){need(46);s.kpis.slice(i,i+per).forEach(([b,t],j)=>{const x=M+j*(cw+8);draw(PC.line);doc.roundedRect(x,y,cw,40,4,4,'S');doc.setFont('helvetica','bold');doc.setFontSize(13);col(PC.ink);doc.text(pt(b),x+8,y+17);doc.setFont('helvetica','normal');doc.setFontSize(8);col(PC.mut);doc.text(doc.splitTextToSize(pt(t),cw-14)[0],x+8,y+31)});y+=48}}
+  for(const p of s.p||[])if(p)text(p,9.5,'normal',PC.ink,5);
+  if(s.key&&S.lat.length)chartFor(s.key);
+  if(s.ol&&s.ol.length)s.ol.forEach((i,n)=>{need(40);shape(i.k,M+4,y+6,3.4);doc.setFont('helvetica','bold');doc.setFontSize(10);col(PC.ink);const hd=doc.splitTextToSize(pt(`${n+1}. ${i.head}`),CW-14);doc.text(hd,M+12,y+9);y+=hd.length*12+2;
+   doc.setFont('helvetica','normal');doc.setFontSize(8.5);col(PC.mut);for(const ln of doc.splitTextToSize(pt(i.sub),CW-14)){need(11);doc.text(ln,M+12,y+8);y+=11}col(PC.ink);doc.setFontSize(9.5);for(const b of i.body)for(const ln of doc.splitTextToSize(pt(b),CW-14)){need(13);doc.text(ln,M+12,y+9);y+=13}y+=6});
+  table(s.t);
+  for(const x of s.sub||[]){need(Math.min(320,70+(x.ol2||[]).length*24+Math.max(x.t?x.t.r.length:0,x.t2?x.t2.r.length:0)*14));doc.setFont('helvetica','bold');doc.setFontSize(12);col(PC.ink);if(x.k)shape(x.k,M+4,y+7,3.6);doc.text(pt(x.h),M+(x.k?13:0),y+11);y+=18;
+   for(const p of x.p||[])if(p)text(p,9,'normal',PC.ink,4);
+   for(const i of x.ol2||[]){need(26);shape(i.k,M+4,y+6,3);doc.setFont('helvetica','bold');doc.setFontSize(9);col(PC.ink);doc.text(pt(i.head),M+12,y+9);y+=12;doc.setFont('helvetica','normal');for(const ln of doc.splitTextToSize(pt(i.body),CW-14)){need(12);doc.text(ln,M+12,y+9);y+=12}y+=3}
+   if(x.t&&x.t2){const half=(CW-12)/2;need(Math.max(x.t.r.length,x.t2.r.length)*14+22);const y0=y,p0=doc.getCurrentPageInfo().pageNumber;table(x.t,{margin:{left:M,right:M+half+12},tableWidth:half});const y1=y,p1=doc.getCurrentPageInfo().pageNumber;doc.setPage(p0);y=y0;table(x.t2,{margin:{left:M+half+12,right:M},tableWidth:half});const p2=doc.getCurrentPageInfo().pageNumber;if(p1>p2){doc.setPage(p1);y=y1}else if(p1===p2)y=Math.max(y,y1)}
+   else table(x.t);y+=4}
+  y+=6}
+ const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFont('helvetica','normal');doc.setFontSize(8);col(PC.mut);doc.text(pt('Refrigeration System Check · '+R.title.replace(/^Refrigeration system check: /,'')),M,H-24);doc.text(`Page ${i} of ${n}`,W-M,H-24,{align:'right'})}
+ return doc}
+
+async function exportPdf(){const btn=$('rPdf');btn.disabled=true;$('rMsg').textContent='Building the PDF…';
+ try{await loadPdfLibs()}catch(e){$('rMsg').textContent='The PDF tool couldn\'t load. Connect to the internet once and try again; after that it works offline.';btn.disabled=false;return}
+ try{const doc=pdfReport(),type=$('rType').value,d=new Date(),stamp=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  const name=`System check ${({full:'full report',action:'action list',findings:'findings',comp:'compressor check',hist:'system history'})[type]||'report'} ${stamp}.pdf`;
+  if(STANDALONE){doc.save(name);$('rMsg').textContent='PDF saved: '+name}
+  else{const dl=await window.claude.use('downloads');if(!dl){$('rMsg').textContent='Saving files isn\'t available in this view. Open the GitHub copy to export the PDF.';return}
+   try{await dl.save({filename:name,data:doc.output('blob')});$('rMsg').textContent='PDF saved: '+name}catch(e){$('rMsg').textContent=e&&e.code==='declined'?'Download cancelled.':e&&e.code==='host_unavailable'?'This app can\'t save files. Open the report in a browser or on a computer to export it.':'The PDF couldn\'t be saved here ('+(e&&e.code||'error')+').'}}}
+ catch(e){$('rMsg').textContent='Something went wrong building the PDF: '+(e&&e.message||e)}finally{btn.disabled=false}}
 
 // ---- trends: one system over time ------------------------------------------
 // Readings that are easy to take every visit, plus the calculated ones.
@@ -1234,9 +1339,7 @@ $('rOut').addEventListener('change',e=>{const i=e.target;if(!i.dataset||!i.datas
 $('rOut').addEventListener('input',e=>{const q=e.target;if(!q.dataset||!q.dataset.q)return;const v=q.value.trim().toLowerCase();document.querySelectorAll(`[data-panel="${q.dataset.q}"] label`).forEach(l=>l.hidden=!!v&&!l.dataset.n.includes(v))});
 $('rOut').addEventListener('toggle',e=>{const d=e.target;if(!d.classList||!d.classList.contains('rsec'))return;openSec[d.dataset.k]=d.open;local('cwc-opensec',openSec);if(d.open&&d.dataset.k==='hist')drawHist()},true);
 addEventListener('beforeprint',()=>document.querySelectorAll('#rOut .rsec').forEach(d=>d.open=true));
-$('rCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(reportText());$('rMsg').textContent='Copied. Paste it into an email or a document.'}catch(e){$('rMsg').textContent='Copy was blocked here.'}});
-if(!STANDALONE)$('rPrint').hidden=true;
-$('rPrint').addEventListener('click',()=>{try{window.print()}catch(e){$('rMsg').textContent='Printing isn\'t available here.'}});
+$('rPdf').addEventListener('click',exportPdf);
 $('unit').addEventListener('input',lastHints);['airNotes','condLb','condOz','condMin'].forEach(k=>$(k).addEventListener('input',airOptSync));$('ref').addEventListener('change',()=>{$('ref').dataset.touched=1});
 $('tSys').addEventListener('change',()=>{tCur=$('tSys').value;local('cwc-tsys',tCur);renderTrends()});
 $('tAdd').addEventListener('click',()=>{const arr=sysTests(tCur);if(!arr.length)return;const last=arr[arr.length-1];clearForm();$('unit').value=last.unit;$('ref').value=last.ref||$('ref').value;lastHints();location.hash='#log';setTimeout(()=>{$('when').scrollIntoView({block:'center'})},50)});
