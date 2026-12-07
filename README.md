@@ -11,6 +11,7 @@ Field app for the water-cooled refrigeration systems on the well water loop: log
 - **Overview:** every system side by side: totals against the well supply, flow by system, rise vs approach chart, comparison table. Settings (target SCT, good approach, well supply) live here.
 - **Settings (gear icon): change log.** Every edit and delete of a saved test, with what changed, and a Restore button that puts a test back as it was before a change.
 - **Reports:** full report (summary, water use and savings, action list, findings, per-system details with every reading and result, compressor check, charge work, history, methods), action list, findings by type, compressor check, or system history for any period. **Export PDF** builds a PDF file with the tables and charts; the PDF library is in `vendor/` (jsPDF 2.5.1, jsPDF-AutoTable 3.8.2, MIT) so it works offline.
+- **Settings (gear icon): change log.** Every edit and delete of a saved test, with what changed, and a Restore button that puts a test back as it was before a change.
 - **Saving:** tests are stored in the Supabase table `condenser_tests` ([`supabase/condenser_tests.sql`](supabase/condenser_tests.sql)). With no signal, changes stay on the device and sync when the connection comes back.
 
 PT data for R-404A, R-407C, R-134a and R-410A was generated with CoolProp 8.1 (bubble and dew, −60 °F to 160 °F in 2 °F steps).
