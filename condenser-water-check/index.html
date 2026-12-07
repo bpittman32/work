@@ -90,6 +90,9 @@ details.opt[open]>summary::before{content:"−"}
 .hl ul{margin:6px 0 8px;padding-left:18px;font-size:13px}.hl li li{margin:2px 0}
 .hl .op{font:600 12px Inter,sans-serif;text-transform:uppercase;letter-spacing:.04em;padding:2px 6px;border-radius:4px;background:var(--zone)}
 .hl .op.del{color:var(--red)}.hl .op.upd{color:var(--co2)}
+.hl summary{cursor:pointer;list-style:none}.hl summary::-webkit-details-marker{display:none}.hl summary .hh>div::before{content:'▸ ';color:var(--mut)}.hl details[open] summary .hh>div::before{content:'▾ '}
+.hl .hpv{margin-top:4px}.hl details[open] .hpv{display:none}.hl .hbody{margin-top:10px}.hl table{width:100%;border-collapse:collapse;font-size:13px}.hl th,.hl td{text-align:left;padding:5px 8px;border-bottom:1px solid var(--line)}
+.hl th{color:var(--mut);font-weight:600}.hl tr.chg td{background:var(--zone)}.hl tr.chg td:first-child{font-weight:600}
 @media(max-width:600px){.rd{grid-template-columns:1fr}}
 </style>
 <section class="band"><div class="wrap two">
@@ -439,7 +442,7 @@ td button{min-height:36px;padding:4px 10px;font-size:13px}
 <div id="vSet" hidden>
 <section class="band"><div class="wrap">
  <h2>Settings: change log</h2>
- <p class="mut" style="max-width:70ch">Every edit and delete of a saved test, newest first, with what changed. <b>Restore</b> puts that test back exactly as it was before the change, and the restore is logged too, so it can be undone.</p>
+ <p class="mut" style="max-width:70ch">Every edit and delete of a saved test, newest first. Tap one to see each field before and after. <b>Restore</b> puts that test back exactly as it was before the change, and the restore is logged too, so it can be undone.</p>
  <div class="acts" style="margin:0 0 14px;align-items:end"><label style="margin:0;min-width:200px">System<select id="hSys"><option value="">All systems</option></select></label><button type="button" id="hRef">Refresh</button></div>
  <p class="small mut" id="hMsg"></p>
  <ol class="hl" id="hList"></ol>
@@ -1321,7 +1324,7 @@ function parseRows(r){let t=r&&r.payload;if(t&&typeof t==='object'&&!Array.isArr
 const sbErr=e=>{const c=e&&e.code;return c==='pass'?'Passcode not accepted':c==='needs_reauth'?'Supabase needs reconnecting in Settings → Connectors':c==='server_not_connected'?'Supabase connector not connected':c==='not_in_manifest'||c==='approval_required'?'Supabase not allowed yet: tap Send to Supabase':'Supabase not reachable right now'};
 
 async function pull(){
- try{if(STANDALONE){if(!pass)return;if(local('cwc-passok')!==pass){if(!(await restKeyOk()))throw {code:'pass'};local('cwc-passok',pass)}sbRows=await restPull()}
+ try{if(STANDALONE){if(!pass)return;if(local('cwc-passok')!==pass){if(!(await restKeyOk()))throw {code:'pass'};local('cwc-passok',pass)}sbRows=await restPull();if(location.hash==='#settings'&&!hist.length)setTimeout(loadHist,0)}
   else{if(!mcp)return;sbRows=parseRows(await mcpSql('select id, raw, deleted from public.condenser_tests order by tested_at;'))}
   local('cwc-sbrows',sbRows);lastSync=Date.now();local('cwc-lastsync',lastSync);if(!sbBusy)sbNote='';merge();renderAll()}
  catch(e){sbNote=sbErr(e)}finally{syncStatus()}}
@@ -1399,17 +1402,39 @@ async function loadHist(){if(histBusy)return;histBusy=true;$('hMsg').textContent
   else{if(!mcp)throw {code:'server_not_connected'};hist=parseRows(await mcpSql('select hist_id, test_id, op, changed_at, old_row, new_row from public.condenser_history_list(500);'))}
   $('hMsg').textContent=hist.length?'':'No changes yet. Edits and deletes show up here from now on.';renderHist()}
  catch(e){$('hMsg').textContent='The change log couldn\'t load: '+sbErr(e)+'. It needs a connection.'}finally{histBusy=false}}
-function renderHist(){const sel=$('hSys'),keep=sel.value,names=[...new Set(hist.map(h=>(h.old_row||{}).unit).filter(Boolean))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
+const histOpen=new Set();
+// every field of a saved test, in form order, as [label, value]
+function histFields(row){if(!row)return [];const r=row.raw||{},out=[['System',row.unit||r.unit||''],['Tested on',row.tested_at?fdt(Date.parse(row.tested_at)):''],['Deleted',row.deleted?'yes':'no']];
+ const order=[...FIELDS0.filter(k=>k!=='unit'&&k!=='when'),...Object.keys(r).filter(k=>!FIELDS0.includes(k))];
+ for(const k of [...new Set(order)]){if(HIDE_KEYS.has(k)||k==='unit'||k==='when'||!(k in r))continue;out.push([fieldName(k),r[k]==null?'':String(r[k])])}return out}
+function renderHist(){const sel=$('hSys'),keep=sel.value,names=[...new Set(hist.flatMap(h=>[(h.old_row||{}).unit,(h.new_row||{}).unit]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
  sel.replaceChildren(new Option('All systems',''),...names.map(n=>new Option(n,n)));sel.value=names.includes(keep)?keep:'';
  const list=$('hList');list.replaceChildren();
  for(const h of hist){const o=h.old_row||{},n=h.new_row||{};if(sel.value&&o.unit!==sel.value&&n.unit!==sel.value)continue;
-  const li=document.createElement('li'),hh=document.createElement('div');hh.className='hh';
+  const li=document.createElement('li'),det=document.createElement('details');det.open=histOpen.has(h.hist_id);det.addEventListener('toggle',()=>{det.open?histOpen.add(h.hist_id):histOpen.delete(h.hist_id)});
+  const sum=document.createElement('summary'),hh=document.createElement('div');hh.className='hh';
   const left=document.createElement('div'),op=document.createElement('span'),b=document.createElement('b');
   const isDel=h.op==='delete'||(h.op==='update'&&!o.deleted&&n.deleted);op.className='op '+(isDel?'del':'upd');op.textContent=isDel?'Deleted':h.op==='update'&&o.deleted&&!n.deleted?'Restored':'Edited';
   b.textContent=' '+(o.unit||h.test_id);left.append(op,b,document.createTextNode(' · test from '+fdt(o.tested_at&&Date.parse(o.tested_at))));
-  const when=document.createElement('span');when.className='small mut';when.textContent='Changed '+fdt(Date.parse(h.changed_at));hh.append(left,when);li.append(hh);
-  const d=histDiff(h);if(d.length){const ul=document.createElement('ul');for(const t of d.slice(0,40)){const x=document.createElement('li');x.textContent=t;ul.append(x)}li.append(ul)}
-  const btn=document.createElement('button');btn.type='button';btn.className='ghost';btn.dataset.restore=h.hist_id;btn.textContent=restoreAsk.id===h.hist_id?'Tap again to restore':'Restore the version before this change';li.append(btn);list.append(li)}}
+  const d=histDiff(h),when=document.createElement('span');when.className='small mut';when.textContent='Changed '+fdt(Date.parse(h.changed_at))+(h.op==='update'?' · '+d.length+(d.length===1?' change':' changes'):'');
+  hh.append(left,when);sum.append(hh);
+  const pv=document.createElement('div');pv.className='small mut hpv';pv.textContent=d.slice(0,2).join(' · ')+(d.length>2?' · …':'');if(d.length&&h.op==='update')sum.append(pv);det.append(sum);
+  // opened: field-by-field before and after
+  const body=document.createElement('div');body.className='hbody';
+  const before=histFields(o),after=h.op==='delete'?[]:histFields(n),am=new Map(after);
+  const tbl=document.createElement('table'),th=document.createElement('thead');th.innerHTML='<tr><th>Field</th><th>Before</th><th>After</th></tr>';tbl.append(th);
+  const tb=document.createElement('tbody'),labels=[...new Set([...before.map(x=>x[0]),...after.map(x=>x[0])])],bm=new Map(before);
+  const showAll=det.dataset.all==='1';let shown=0;
+  for(const lab of labels){const bv=bm.get(lab)??'',av=h.op==='delete'?'(deleted)':(am.get(lab)??'');const ch=h.op==='delete'||String(bv)!==String(av);if(!ch&&!body.dataset.all)continue;
+   const tr=document.createElement('tr');if(ch)tr.className='chg';for(const v of [lab,bv===''?'—':bv,av===''?'—':av]){const td=document.createElement('td');td.textContent=v;tr.append(td)}tb.append(tr);shown++}
+  tbl.append(tb);const wrap=document.createElement('div');wrap.className='scroll';wrap.append(tbl);
+  const acts=document.createElement('div');acts.className='acts';acts.style.marginTop='8px';
+  const all=document.createElement('button');all.type='button';all.className='ghost';all.textContent='Show every field';
+  all.addEventListener('click',()=>{const on=!body.dataset.all;if(on)body.dataset.all='1';else delete body.dataset.all;all.textContent=on?'Show only what changed':'Show every field';
+   tb.replaceChildren();for(const lab of labels){const bv=bm.get(lab)??'',av=h.op==='delete'?'(deleted)':(am.get(lab)??'');const ch=h.op==='delete'||String(bv)!==String(av);if(!ch&&!on)continue;
+    const tr=document.createElement('tr');if(ch)tr.className='chg';for(const v of [lab,bv===''?'—':bv,av===''?'—':av]){const td=document.createElement('td');td.textContent=v;tr.append(td)}tb.append(tr)}});
+  const btn=document.createElement('button');btn.type='button';btn.className='ghost';btn.dataset.restore=h.hist_id;btn.textContent=restoreAsk.id===h.hist_id?'Tap again to restore':'Restore the version before this change';
+  acts.append(all,btn);body.append(wrap,acts);det.append(body);li.append(det);list.append(li)}}
 $('hSys').addEventListener('change',renderHist);$('hRef').addEventListener('click',loadHist);
 $('hList').addEventListener('click',async e=>{const b=e.target.closest('[data-restore]');if(!b)return;const id=+b.dataset.restore;
  if(restoreAsk.id!==id||Date.now()-restoreAsk.t>8000){restoreAsk.id=id;restoreAsk.t=Date.now();renderHist();return}
