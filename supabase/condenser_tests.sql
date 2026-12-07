@@ -81,3 +81,22 @@ drop trigger if exists condenser_tests_history_trg on public.condenser_tests;
 create trigger condenser_tests_history_trg
   after update or delete on public.condenser_tests
   for each row execute function public.condenser_tests_keep_history();
+
+-- Read and restore the change history from the app (passcode required).
+create or replace function public.condenser_history_list(p_limit int default 300)
+returns table (hist_id bigint, test_id text, op text, changed_at timestamptz, old_row jsonb, new_row jsonb)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not (public.condenser_app_key_ok() or session_user = 'postgres') then
+    raise exception 'not allowed' using errcode = '42501';
+  end if;
+  return query
+    select h.hist_id, h.test_id, h.op, h.changed_at, h.old_row, h.new_row
+    from public.condenser_tests_history h
+    order by h.changed_at desc, h.hist_id desc
+    limit greatest(1, least(coalesce(p_limit, 300), 2000));
+end;
+$$;
+-- condenser_history_restore(p_hist_id): upserts the row from old_row; see the migration
+-- "condenser_history_read_restore" in Supabase for the full column list.
+grant execute on function public.condenser_history_list(int) to anon;
