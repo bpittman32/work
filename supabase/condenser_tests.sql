@@ -44,3 +44,40 @@ alter table public.condenser_tests enable row level security;
 
 -- Dump everything:
 -- select * from public.condenser_tests where not deleted order by unit, tested_at;
+
+-- Change history: every edit or delete keeps a copy of the row it replaced.
+-- Not readable or writable from the app (RLS on, no grants); read it from the SQL editor.
+create table if not exists public.condenser_tests_history (
+  hist_id    bigint generated always as identity primary key,
+  test_id    text not null,
+  op         text not null,
+  changed_at timestamptz not null default now(),
+  old_row    jsonb not null,
+  new_row    jsonb
+);
+create index if not exists condenser_tests_history_test_id on public.condenser_tests_history (test_id, changed_at desc);
+alter table public.condenser_tests_history enable row level security;
+revoke all on public.condenser_tests_history from anon, authenticated;
+
+create or replace function public.condenser_tests_keep_history()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if tg_op = 'UPDATE' then
+    if to_jsonb(old) - 'updated_at' is distinct from to_jsonb(new) - 'updated_at' then
+      insert into public.condenser_tests_history (test_id, op, old_row, new_row)
+      values (old.id, 'update', to_jsonb(old), to_jsonb(new));
+    end if;
+    return new;
+  else
+    insert into public.condenser_tests_history (test_id, op, old_row, new_row)
+    values (old.id, 'delete', to_jsonb(old), null);
+    return old;
+  end if;
+end;
+$$;
+revoke all on function public.condenser_tests_keep_history() from public, anon, authenticated;
+
+drop trigger if exists condenser_tests_history_trg on public.condenser_tests;
+create trigger condenser_tests_history_trg
+  after update or delete on public.condenser_tests
+  for each row execute function public.condenser_tests_keep_history();
