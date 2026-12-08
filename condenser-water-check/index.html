@@ -546,7 +546,7 @@ share:'Compressor heat as a share of the heat in the water. The rest is evaporat
 comp:'The condenser rejects the evaporator load plus the compressor\'s electrical input, so the compressor can\'t put more heat in the water than the power it draws. Ruled out means amps at or under RLA, discharge line under 225 °F, and a heat balance that adds up: the rest of the flow is set by the Penn valve and the barrel. With hot gas bypass the compressor stays fully loaded, so its share is high on light loads by design.',
 leak:'Kill the compressor and watch the flow for 2–3 minutes. A Penn valve should close once head pressure drops.',
 estm:'No flow reading: flow = (evaporator load + compressor heat) ÷ (500 × ΔT). Leave the load blank and you get the least the flow could be.',
-fbar:'Each system\'s flow. The solid part is what it would need at your target SCT; the faded part is what it could save.',
+fbar:'Each system\'s measured flow. Colour shows only the water-side call (grey: no target set, so no call). Where a system has targets, the faded part is what it could save at its own target.',
 cmp:'Every reading side by side; scroll sideways on a phone. Tick rows to put just those on the charts below, including earlier tests of the same system (tap "Show n tests" under a system). The box in the header ticks every listed row.',
 when:'Leave blank to use the time you press Save. Fill it in when you enter readings later from paper, so they sort on the right day.',
 tnet:'Each reading at the baseline visit, at the latest visit, and the difference. The baseline is the first reading unless you set another one below.',
@@ -564,7 +564,7 @@ cqsh:'The liquid quench injects liquid to hold the compressor suction superheat 
 kchk:'Live charge check for the system in front of you. Subcooling is judged against a target for the room condition at the top: 5–10 °F at the warm end, 8–15 °F at moderate conditions, none at the cold end where a correct charge runs high. TXV superheat tells an overcharge apart from a restriction or a TXV problem. Compressor superheat is set by the liquid quench, so it checks the quench, not the charge.',
 kevout:'Temperature of the suction line right at the evaporator outlet, at the TXV bulb. With the evap pressure it gives TXV superheat: about 6–12 °F is normal.',
 klog:'Each saved step is a dated reading for the system, with the charge removed or added. The log keeps a running total, and Trends can chart it against subcooling, head pressure and flow. The nameplate charge is optional; with it the log shows about how much is in the system now.',
-map:'Each dot is a unit: water rise across, approach up. Dot size is flow, colour is its worst finding. Good: big rise, small approach. Too much water: valve set low or not closing. Head too low: raise the setpoint. Fouled or charge: clean the barrel, check subcooling.'};
+map:'Each dot is one test: water rise across, approach up. Dot size is flow. Shape and colour show only the water-side call, which needs that system\'s targets; grey means no target is set, so no call is made. The axes scale to your data.'};
 const IB=k=>`<button type="button" class="i" data-tip="${k}" aria-label="What is this?">i</button>`;
 const REFS=['R-404A','R-407C','R-134a','R-410A'];
 const ptKey=ref=>{const k=String(ref||'').replace('-','');return PT[k]?k:'R404A'};
@@ -654,6 +654,7 @@ function calc(d){
  if(o.floor&&o.gpm!=null)F.push(['n','Flow is a floor','No evaporator load given, so this flow is a floor: actual flow is at least this.']);
  if(!F.some(x=>x[0]!=='g')&&o.gpm!=null&&o.dt!=null){if(tS!=null&&tA!=null)F.push(['g','Looks good','Water side is within this system\'s targets.']);else F.push(['n','No target set','Measurements only. Enter this system\'s target SCT and healthy approach (System targets on the Log tab) to get water-side calls.'])}
  o.flags=F;o.worst=F.some(x=>x[0]==='r')?'r':F.some(x=>x[0]==='a')?'a':F.length?F[0][0]:'n';
+ {const W=F.filter(x=>WATERF.has(x[1]));o.wworst=W.some(x=>x[0]==='r')?'r':W.some(x=>x[0]==='a')?'a':W.some(x=>x[0]==='g')?'g':'n'}
  return o}
 
 function readForm(){const d={method};for(const k of FIELDS)d[k]=$(k).value;return d}
@@ -695,6 +696,7 @@ function shapeSvg(k,cx,cy,r,fill,stroke){const sw=`stroke="${stroke}" stroke-wid
  if(k==='n')return `<circle cx="${cx}" cy="${cy}" r="${r*.8}" fill="none" stroke="${fill}" stroke-width="2.5"/>`;
  return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill}" ${sw}/>`}
 const icon=k=>`<svg class="sh" style="color:${SV[k]}" width="13" height="13" viewBox="0 0 14 14" aria-hidden="true">${shapeSvg(k,7,7,5,'currentColor','none')}</svg>`;
+const WATERF=new Set(['Barrel fouled','Rise under 10 °F','Low water rise','Head below target','Possible scale','Short of water','Valve not closing','Looks good','Little valve headroom','Limited valve headroom','Good valve headroom']);
 const statusWord={r:'Problem',a:'Watch',g:'Good',n:'No verdict'};
 
 // ---- reports --------------------------------------------------------------
@@ -1231,7 +1233,7 @@ function renderOverview(){
  const mx=Math.max(1,...chartRows.map(r=>r.o.gpm||0));
  $('fbars').innerHTML=chartRows.filter(r=>r.o.gpm).map(r=>{const need=r.o.save!=null?r.o.gpm-r.o.save:r.o.gpm,extra=r.o.gpm-need;
   const nm=r.u.unit||'',sn=innerWidth<600&&nm.length>16?nm.slice(0,7)+'…'+nm.slice(-8):nm;
-  return `<div class="nm" title="${esc(nm)}: ${esc(statusWord[r.o.worst])}">${icon(r.o.worst)}${esc(sn)}${r.dup||showAll?`<span class="dt">${esc(new Date(r.u.t).toLocaleDateString([],{month:'numeric',day:'numeric'}))}</span>`:''}</div><div class="tr" style="--sc:${SV[r.o.worst]}"><i style="width:${need/mx*100}%;background:var(--sc)"></i>${extra>0.005?`<i style="width:calc(${extra/mx*100}% - 2px)"></i>`:''}</div><div class="v">${r.o.gpm.toFixed(1)}</div>`}).join('')||`<div class="mut small" style="grid-column:1/-1">No saved tests match.</div>`;
+  return `<div class="nm" title="${esc(nm)}: ${esc(statusWord[r.o.wworst])}">${icon(r.o.wworst)}${esc(sn)}${r.dup||showAll?`<span class="dt">${esc(new Date(r.u.t).toLocaleDateString([],{month:'numeric',day:'numeric'}))}</span>`:''}</div><div class="tr" style="--sc:${SV[r.o.wworst]}"><i style="width:${need/mx*100}%;background:var(--sc)"></i>${extra>0.005?`<i style="width:calc(${extra/mx*100}% - 2px)"></i>`:''}</div><div class="v">${r.o.gpm.toFixed(1)}</div>`}).join('')||`<div class="mut small" style="grid-column:1/-1">No saved tests match.</div>`;
  // table
  const byU=new Map();for(const t of tests){const k=uidOf(t);byU.set(k,(byU.get(k)||[]).concat(t))}
  const acts=u=>{const n=tests.filter(t=>uidOf(t)===uidOf(u)).length;
@@ -1250,26 +1252,24 @@ const mapEl=$('map');
 function drawMap(){
  const W=mapEl.clientWidth,H=mapEl.clientHeight;if(!W||!H)return;
  const narrow=W<520,L=narrow?34:46,R=12,T=12,B=narrow?36:42,pw=W-L-R,ph=H-T-B;
- const XM=50,YM=40,RX=15,RY=12;
+ const pts0=chartRows.filter(p=>p.o.dt!=null&&p.o.app!=null),nice=v=>v<=20?20:v<=30?30:v<=40?40:v<=50?50:v<=60?60:v<=80?80:100;
+ const XM=nice(Math.max(0,...pts0.map(p=>p.o.dt))*1.12),YM=nice(Math.max(0,...pts0.map(p=>p.o.app))*1.12);
+ const xs=XM<=30?5:10,ys=YM<=30?5:10;
  const x=v=>L+Math.max(0,Math.min(XM,v))/XM*pw,y=v=>T+ph-Math.max(0,Math.min(YM,v))/YM*ph;
  const cc={},c=n=>cc[n]||(cc[n]=colorOf(n,mapEl.parentNode));
  const zone=(x0,y0,x1,y1,fill,label,ax,ay,anc)=>`<rect x="${x(x0)}" y="${y(y1)}" width="${x(x1)-x(x0)}" height="${y(y0)-y(y1)}" fill="${fill}" opacity=".07"/><text x="${ax}" y="${ay}" text-anchor="${anc}" font-size="${narrow?12:13}" font-weight="600" fill="${fill}">${label}</text>`;
  let g='';
- g+=zone(RX,0,XM,RY,c('--grn'),'Good',x(XM)-6,y(0)-8,'end');
- g+=zone(0,RY,RX,YM,c('--red'),'Too much water',x(0)+6,y(YM)+16,'start');
- g+=zone(0,0,RX,RY,c('--amb'),'Head too low',x(0)+6,y(0)-8,'start');
- g+=zone(RX,RY,XM,YM,c('--amb'),'Fouled / charge',x(XM)-6,y(YM)+16,'end');
- for(const v of [0,10,20,30,40,50])if(!narrow||v%20===0||v===50)g+=`<text x="${x(v)}" y="${H-B+16}" text-anchor="middle" font-size="12" fill="${c('--mut')}">${v}</text>`;
- for(const v of [0,10,20,30,40])g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="${c('--line')}"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" font-size="12" fill="${c('--mut')}">${v}</text>`;
+ for(let v=0;v<=XM;v+=xs)if(!narrow||v%(xs*2)===0||v===XM)g+=`<text x="${x(v)}" y="${H-B+16}" text-anchor="middle" font-size="12" fill="${c('--mut')}">${v}</text>`;
+ for(let v=0;v<=YM;v+=ys)g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="${c('--line')}"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" font-size="12" fill="${c('--mut')}">${v}</text>`;
  g+=`<text x="${L+pw/2}" y="${H-6}" text-anchor="middle" font-size="12" fill="${c('--mut')}">Water rise, °F</text>`;
  g+=`<text transform="translate(12 ${T+ph/2}) rotate(-90)" text-anchor="middle" font-size="12" fill="${c('--mut')}">Approach, °F</text>`;
  const pts=chartRows.filter(p=>p.o.dt!=null&&p.o.app!=null);
  const gmax=Math.max(1,...pts.map(p=>p.o.gpm||0));
  const col={r:c('--s-r'),a:c('--s-a'),g:c('--s-g'),n:c('--s-n')};
  const marks=pts.map(p=>({p,cx:x(p.o.dt),cy:y(p.o.app),r:5+Math.sqrt((p.o.gpm||0)/gmax)*(narrow?9:13)}));
- const zw=narrow?100:115,boxes=marks.map(m=>({x0:m.cx-m.r,y0:m.cy-m.r,x1:m.cx+m.r,y1:m.cy+m.r})).concat([{x0:L,y0:T,x1:L+zw,y1:T+20},{x0:W-R-zw,y0:T,x1:W-R,y1:T+20},{x0:L,y0:T+ph-20,x1:L+zw,y1:T+ph},{x0:W-R-50,y0:T+ph-20,x1:W-R,y1:T+ph}]),hit=(b)=>boxes.some(o=>b.x0<o.x1&&b.x1>o.x0&&b.y0<o.y1&&b.y1>o.y0);
+ const zw=narrow?100:115,boxes=marks.map(m=>({x0:m.cx-m.r,y0:m.cy-m.r,x1:m.cx+m.r,y1:m.cy+m.r})),hit=(b)=>boxes.some(o=>b.x0<o.x1&&b.x1>o.x0&&b.y0<o.y1&&b.y1>o.y0);
  let lab='';
- for(const m of marks){const {p,cx,cy,r}=m;g+=`<g><title>${esc(p.u.unit)}: ${esc(statusWord[p.o.worst])}, ${p.o.gpm==null?'no flow':p.o.gpm.toFixed(2)+' gpm'}, rise ${p.o.dt.toFixed(1)} °F, approach ${p.o.app.toFixed(1)} °F</title>${shapeSvg(p.o.worst,cx,cy,r,col[p.o.worst],c('--bg'))}</g>`}
+ for(const m of marks){const {p,cx,cy,r}=m;g+=`<g><title>${esc(p.u.unit)}: ${esc(statusWord[p.o.wworst])}, ${p.o.gpm==null?'no flow':p.o.gpm.toFixed(2)+' gpm'}, rise ${p.o.dt.toFixed(1)} °F, approach ${p.o.app.toFixed(1)} °F</title>${shapeSvg(p.o.wworst,cx,cy,r,col[p.o.wworst],c('--bg'))}</g>`}
  for(const m of [...marks].sort((a,b)=>a.cy-b.cy)){const {p,cx,cy,r}=m,mx=narrow?14:24,nm0=p.u.unit||'',nm1=nm0.length>mx?nm0.slice(0,Math.ceil(mx/2)-1)+'…'+nm0.slice(-Math.floor(mx/2)):nm0,name=p.dup?nm1+' · '+new Date(p.u.t).toLocaleDateString([],{month:'numeric',day:'numeric'}):nm1,w=name.length*6.6+4,h=15;
   const cand=[[cx+r+4,cy+4,'start'],[cx-r-4,cy+4,'end'],[cx,cy-r-6,'middle'],[cx,cy+r+15,'middle'],[cx+r+4,cy-r-2,'start'],[cx+r+4,cy+r+12,'start'],[cx-r-4,cy-r-2,'end'],[cx-r-4,cy+r+12,'end']];
   const box=([tx,ty,a])=>{const x0=a==='start'?tx:a==='end'?tx-w:tx-w/2;return {x0,y0:ty-12,x1:x0+w,y1:ty-12+h}};
