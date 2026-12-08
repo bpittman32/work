@@ -79,7 +79,9 @@ details.opt[open]>summary::before{content:"−"}
 .rd{margin:0!important}
 .out{background:var(--bg)!important}
 .acts2{white-space:nowrap}.ghost{min-height:34px;padding:4px 10px;font-size:13px;border-color:transparent;color:var(--co2);background:transparent}.ghost:hover{border-color:var(--line)}.ghost.dz{color:var(--red)}
-.flag.r{border-color:var(--red)}.flag.a{border-color:var(--amb)}.flag.g{border-color:var(--grn)}.flag.n{border-color:var(--mut)}
+.flag.r{border-color:var(--red)}.flag.a{border-color:var(--amb)}.flag.g{border-color:var(--grn)}.flag.n,.flag.m{border-color:var(--mut)}.flag.x,.flag.o{border-color:var(--fg)}
+.flag .tag{font-style:normal;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;border:1px solid currentColor;border-radius:4px;padding:0 4px;margin-right:4px;vertical-align:1px}
+.flag .basis{display:block;font-size:12px;color:var(--mut);margin-top:2px}.fh{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);margin:14px 0 4px}.fnone{margin:4px 0 8px}
 .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .tabs a.gear{padding:8px}
 .modebar{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap;border:1px solid var(--line);border-left:4px solid var(--co);border-radius:8px;padding:10px 12px;margin:0 0 14px;background:var(--zone)}
@@ -223,6 +225,32 @@ td button{min-height:36px;padding:4px 10px;font-size:13px}
 .ovt th,.ovt td{padding:7px 8px;white-space:nowrap}
 .ovt td.fd{white-space:normal;min-width:220px}
 .ovt tr.hist td{background:var(--zone);font-size:13px}
+@media (max-width:700px){
+.ovt{min-width:0;width:100%}.ovt thead{display:none}
+.ovt tr{display:grid;grid-template-columns:36px repeat(3,1fr);gap:2px 10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.ovt td{padding:2px 0;border:0;white-space:normal;text-align:left}
+.ovt td.n{text-align:left;font-variant-numeric:tabular-nums}
+.ovt td[data-l]:not(:nth-child(2))::before{content:attr(data-l);display:block;font-size:11px;color:var(--mut);font-weight:400}
+.ovt td.ck{grid-row:span 1}
+.ovt td:nth-child(2){grid-column:2/-1}
+.ovt td:nth-child(3){grid-column:2/-1}
+.ovt td:nth-child(4){grid-column:2}
+.ovt td:nth-child(5){grid-column:3}
+.ovt td:nth-child(6){grid-column:4}
+.ovt td:nth-child(7){grid-column:2}
+.ovt td:nth-child(8){grid-column:3}
+.ovt td:nth-child(9){grid-column:4}
+.ovt td:nth-child(10){grid-column:2}
+.ovt td:nth-child(11){grid-column:3}
+.ovt td:nth-child(12){grid-column:4}
+.ovt td:nth-child(13){grid-column:2}
+.ovt td.fd{grid-column:2/-1;min-width:0}
+.ovt td:last-child{grid-column:2/-1}
+.ovt td:last-child::before{display:none!important}
+.ovt tr.hist{padding-left:0}
+.cbar .ks{flex-wrap:wrap;gap:6px 14px}
+}
+.cbar .ks span{white-space:nowrap}
 .lnk{background:none;border:0;padding:0;min-height:0;font:inherit;font-weight:600;color:var(--co2);cursor:pointer;text-align:left}
 @media(max-width:600px){.sgrid div:last-child:nth-child(odd){grid-column:1/-1}.sgrid{grid-template-columns:1fr 1fr}.sgrid b{font-size:20px}.fb{grid-template-columns:minmax(0,10.5em) minmax(0,1fr) 2.6em;font-size:13px}}
 </style>
@@ -238,13 +266,13 @@ td button{min-height:36px;padding:4px 10px;font-size:13px}
 <div class="ctl">
  <div class="seg" role="group" aria-label="Which tests"><button type="button" data-show="latest" class="on">Latest per system</button><button type="button" data-show="all">Every test</button></div>
  <label>Sort by<select id="oSort"><option value="gpm">Flow, highest first</option><option value="save">Could save</option><option value="dt">Water rise, lowest first</option><option value="app">Approach, highest first</option><option value="t">Newest first</option><option value="unit">System name</option></select></label>
- <label>Show<select id="oFilt"><option value="">All systems</option><option value="r">Problems (red)</option><option value="a">Watch (amber)</option><option value="ok">Good</option><option value="cs">Compressor suspect</option></select></label>
+ <label>Show<select id="oFilt"><option value="">All systems</option><option value="r">Problem against targets</option><option value="a">Watch against targets</option><option value="ok">Within targets</option><option value="ck">Has a check outside a limit or observed</option><option value="cs">Compressor outside limits</option><option value="nt">No targets set</option></select></label>
  <label>Find system<input id="oFind" type="search" placeholder="Name"></label>
 </div>
 <div class="blk"><h2>Comparison<button type="button" class="i" data-tip="cmp" aria-label="What is this?">i</button></h2>
-<div class="scroll"><table class="ovt"><thead><tr><th class="ck"><input type="checkbox" id="selAll" aria-label="Tick every listed row"></th><th>System</th><th>Tested</th><th class="n">Air in °F</th><th class="n">gpm</th><th class="n">Rise °F</th><th class="n">Approach</th><th class="n">SCT °F</th><th class="n">Subcool</th><th class="n">Superheat</th><th class="n">Comp. ratio</th><th class="n">Water ΔP</th><th class="n">Headroom</th><th class="n">% RLA</th><th class="n">Imbal.</th><th class="n">Save gpm</th><th>Compressor</th><th>Findings</th><th></th></tr></thead><tbody id="ovb"></tbody></table></div>
+<div class="scroll"><table class="ovt"><thead><tr><th class="ck"><input type="checkbox" id="selAll" aria-label="Tick every listed system"></th><th>System</th><th>Tested</th><th class="n">Head psig</th><th class="n">SCT °F</th><th class="n">Subcool °F</th><th class="n">Water in °F</th><th class="n">Water out °F</th><th class="n">Rise °F</th><th class="n">gpm</th><th class="n">Approach °F</th><th class="n">UA</th><th class="n">% RLA</th><th>Calls and checks</th><th></th></tr></thead><tbody id="ovb"></tbody></table></div>
 </div>
-<div class="cbar vz"><div id="chartNote" class="small"></div><span class="ks"><span><svg class="sh" style="color:var(--s-g)" width="13" height="13" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="currentColor"/></svg>Good</span><span><svg class="sh" style="color:var(--s-a)" width="13" height="13" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1.5L12.25 10.75L1.75 10.75Z" fill="currentColor" stroke-linejoin="round"/></svg>Watch</span><span><svg class="sh" style="color:var(--s-r)" width="13" height="13" viewBox="0 0 14 14" aria-hidden="true"><rect x="2.6" y="2.6" width="8.8" height="8.8" rx="2" fill="currentColor"/></svg>Problem</span><span><svg class="sh" style="color:var(--s-n)" width="13" height="13" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="4" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>No call: no target set</span></span></div>
+<div class="cbar vz"><div id="chartNote" class="small"></div><span class="ks"><span><svg class="sh" style="color:var(--s-g)" width="13" height="13" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="currentColor"/></svg>Within its targets</span><span><svg class="sh" style="color:var(--s-a)" width="13" height="13" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1.5L12.25 10.75L1.75 10.75Z" fill="currentColor" stroke-linejoin="round"/></svg>Watch</span><span><svg class="sh" style="color:var(--s-r)" width="13" height="13" viewBox="0 0 14 14" aria-hidden="true"><rect x="2.6" y="2.6" width="8.8" height="8.8" rx="2" fill="currentColor"/></svg>Problem</span><span><svg class="sh" style="color:var(--s-n)" width="13" height="13" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="4" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>No targets set: no call</span></span></div>
 <div class="blk vz"><h2>Flow by system<button type="button" class="i" data-tip="fbar" aria-label="What is this?">i</button></h2><div class="fb" id="fbars"></div></div>
 <div class="blk vz"><h2>Where each system lands<button type="button" class="i" data-tip="map" aria-label="What is this?">i</button></h2><div class="fig"><svg id="map" role="img" aria-label="Units plotted by water rise and approach"></svg></div></div>
 </div></section>
@@ -457,7 +485,7 @@ td button{min-height:36px;padding:4px 10px;font-size:13px}
 <section class="band"><div class="wrap">
 <div class="rhead"><h2 style="margin:0 0 12px">Reports</h2></div>
 <div class="rctl">
- <label>Report<select id="rType"><option value="data" selected>Data only</option><option value="full">Full report</option><option value="action">Action list: what to fix first</option><option value="findings">Findings by type</option><option value="comp">Compressor check</option><option value="hist">System history (before and after)</option></select></label>
+ <label>Report<select id="rType"><option value="data" selected>Data only</option><option value="full">Full report</option><option value="action">Needs attention</option><option value="findings">Flags by type</option><option value="comp">Compressor limits</option><option value="hist">System history (before and after)</option></select></label>
  <label>Period<select id="rPer"><option value="all">All tests</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="year">This year</option><option value="custom">Custom dates</option></select></label>
  <label class="rcus" hidden>From<input id="rFrom" type="date"></label>
  <label class="rcus" hidden>To<input id="rTo" type="date"></label>
@@ -543,7 +571,7 @@ imb:'Largest difference from the average, as a percent of it. Over 10% needs che
 rla:'Average amps as a percent of nameplate RLA. Over 100% marks the compressor as suspect.',
 cheat:'Volts × amps × 1.732 (3-phase) × 0.85 power factor, converted to BTU/h.',
 share:'Compressor heat as a share of the heat in the water. The rest is evaporator load. A high share is normal with hot gas bypass on a light load.',
-comp:'The condenser rejects the evaporator load plus the compressor\'s electrical input, so the compressor can\'t put more heat in the water than the power it draws. Ruled out means amps at or under RLA, discharge line under 225 °F, and a heat balance that adds up: the rest of the flow is set by the Penn valve and the barrel. With hot gas bypass the compressor stays fully loaded, so its share is high on light loads by design.',
+comp:'Measured against its nameplate RLA (as entered), the Copeland 225 °F discharge line guideline and a 10% phase imbalance (general practice). The condenser takes the evaporator load plus the compressor\'s electrical input, so a compressor can\'t put more heat in the water than the power it draws; its share of the water heat is shown. With hot gas bypass the compressor stays fully loaded, so its share is high on light loads by design.',
 leak:'Kill the compressor and watch the flow for 2–3 minutes. A Penn valve should close once head pressure drops.',
 estm:'No flow reading: flow = (evaporator load + compressor heat) ÷ (500 × ΔT). Leave the load blank and you get the least the flow could be.',
 fbar:'Each system\'s measured flow. Colour shows only the water-side call (grey: no target set, so no call). Where a system has targets, the faded part is what it could save at its own target.',
@@ -614,47 +642,47 @@ function calc(d){
  o.pctRla=(rla&&amps)?amps/rla*100:null;
  o.share=(o.compBtu&&o.thr>0&&m!=='est')?o.compBtu/o.thr*100:null;
  o.compGpm=(o.compBtu&&o.dt>0)?o.compBtu/(500*o.dt):null;
- // compressor verdict
- const why=[];
- if(o.pctRla!=null&&o.pctRla>100)why.push('drawing '+o.pctRla.toFixed(0)+'% of RLA');
- if(dl!=null&&dl>225)why.push('discharge line '+dl.toFixed(0)+' °F');
- if(o.imb!=null&&o.imb>10)why.push('current imbalance '+o.imb.toFixed(0)+'%');
- if(o.share!=null&&o.share>100)why.push('heat balance doesn\'t close');
- if(why.length)o.comp={s:'r',k:'Suspect',t:'Needs a closer look: '+why.join(', ')+'.'};
- else if(o.pctRla!=null&&o.share!=null)o.comp={s:'g',k:'Ruled out',t:'Runs at '+o.pctRla.toFixed(0)+'% of RLA. Its heat accounts for '+o.compGpm.toFixed(2)+' of the '+o.gpm.toFixed(2)+' gpm ('+o.share.toFixed(0)+'%)'+'.'};
- else o.comp={s:'n',k:'Not checked',t:'Enter amps, volts, RLA and flow.'};
- const F=[];
- if(o.nc!=null&&o.nc>10)F.push(['r','Non-condensables','Standing pressure is '+o.nc.toFixed(0)+' psi above saturation at '+oT+' °F. That points to non-condensables: recover, evacuate and recharge.']);
- const tgt=tS!=null&&tA!=null;
- if(tgt&&o.sc!=null&&o.sc>15&&o.app!=null&&o.app>15)F.push(['a','Overcharge likely','Subcooling '+o.sc.toFixed(0)+' °F with a large approach. Liquid is backing up in the barrel: likely overcharge.']);
- else if(tgt&&o.sc!=null&&o.sc>15)F.push(['a','High subcooling','Subcooling '+o.sc.toFixed(0)+' °F is high. Check the charge.']);
- if(d.leak==='yes')F.push(['r','Valve not closing','Water runs with the compressor off. The valve isn\'t closing: raise its setpoint, clean it or replace it.']);
- const highHead=o.sct!=null&&tS!=null&&o.sct>=tS-2;
- o.fouled=tgt&&o.app!=null&&o.app>15&&highHead&&!(o.sc>15)&&!(o.nc>10);
- if(o.fouled)F.push(['r','Barrel fouled','Head is at target but water leaves '+o.app.toFixed(0)+' °F below SCT. Likely scale: cleaning, not the setpoint, will cut flow.']);
- else if(tgt&&o.dt!=null&&o.dt<10)F.push(['r','Rise under 10 °F','Water is going through barely used.']);
- else if(tgt&&o.dt!=null&&o.dt<15)F.push(['a','Low water rise','Only '+o.dt.toFixed(1)+' °F. Room to cut flow.']);
- if(o.sct!=null&&tS!=null&&o.sct<tS-5)F.push(['a','Head below target','SCT '+o.sct.toFixed(0)+' °F vs '+tS+' °F target. Raise the Penn valve setpoint.']);
- if(tgt&&!o.fouled&&o.app!=null&&o.app>15&&o.dt!=null&&o.dt>=15&&!(o.sc>15)&&!(o.nc>10))F.push(['a','Possible scale','Approach '+o.app.toFixed(0)+' °F even with a decent rise. Check the barrel for scale.']);
- if(o.thr!=null&&o.compBtu&&!(m==='est')&&o.thr<o.compBtu*0.9)F.push(['n','Heat balance off','Water heat is less than compressor heat, which can\'t be right. Recheck probes and timing.']);
- const tS2=tS;
- if(o.sct!=null&&tS2!=null&&o.sct>tS2+3&&o.app!=null&&o.app<=10&&o.dt!=null&&o.dt>=20)F.push(['r','Short of water','Barrel is working, but it isn\'t getting enough water.'+(o.wdp!=null?' Water ΔP across the system is '+o.wdp.toFixed(1)+' psi'+(o.wdp<5?', which is low: check supply pressure and the strainer.':'.'):' Check supply pressure and the strainer.')]);
- if(o.fullGpm!=null&&o.gpm){const hr=o.fullGpm/o.gpm;o.hr=hr;F.push([hr<1.3?'r':hr<2?'a':'g',hr<1.3?'Little valve headroom':hr<2?'Limited valve headroom':'Good valve headroom','Valve full open gives '+o.fullGpm.toFixed(1)+' gpm, '+hr.toFixed(1)+'× what it uses now.'+(hr<1.3?' It will run short at hotter test conditions.':hr<2?' Tight at the hottest conditions.':'')])}
- if(o.sh!=null&&o.sh<8)F.push(['a','Low superheat','Suction superheat at the compressor is '+o.sh.toFixed(0)+' °F. Risk of liquid floodback: check the liquid quench valve.']);
- if(o.sh!=null&&o.sh>50)F.push(['a','High superheat','Suction superheat '+o.sh.toFixed(0)+' °F is high. That pushes discharge temperature up: check the quench valve is feeding.']);
- if(o.evsh!=null&&o.evsh<4)F.push(['a','Low TXV superheat','TXV superheat '+o.evsh.toFixed(0)+' °F: the valve is overfeeding or the load is light. Check the TXV and its bulb.']);
- if(o.evsh!=null&&o.evsh>15)F.push(['a','High TXV superheat','TXV superheat '+o.evsh.toFixed(0)+' °F: the coil is starved. Low charge, a restriction, or the TXV.']);
- if(o.imb!=null&&o.imb>10)F.push(['r','Phase imbalance','Current imbalance '+o.imb.toFixed(0)+'% between phases. Check voltage balance and connections, and the motor windings if voltage is balanced.']);
- if(o.td!=null&&o.td>20){const frost=o.est<32&&o.adp!=null&&o.est<o.adp;F.push([frost?'a':'n','Coil held cold by EPR',`The coil runs ${o.td.toFixed(0)} °F below the room air: the EPR is holding the evap at ${num(d.evP)} psig (${o.est.toFixed(0)} °F). At a warm room that's expected, and it means the coil is pulling at full capacity.${frost?` The coil is below freezing and below the air's ${o.adp.toFixed(0)} °F dew point, so it will frost: watch it on long runs.`:''} Only if the EPR is set higher than this reading, check for ice, dirt or a fan problem.`])}
- if(o.td!=null&&o.td<4)F.push(['n','Light evap load','Coil TD '+o.td.toFixed(0)+' °F is small: light load on the evaporator. Most of the water load on this system is compressor heat.']);
+ // ---- what the app says about a test, in four kinds kept apart ----
+ //  r/a/g  calls against THIS system's own targets (the only good / watch / problem colours)
+ //  x      a measurement outside a stated limit, with where the limit comes from
+ //  o      something observed, or readings that can't all be right
+ //  m      a measured result worth stating, no verdict
+ const F=[];const add=(k,h,t,b)=>F.push([k,h,t,b||'']);
+ // observed / physics
+ if(d.leak==='yes')add('o','Valve passes water with the compressor off','Recorded on this test\'s valve check.','Observed');
+ if(o.thr!=null&&o.compBtu&&m!=='est'&&o.thr<o.compBtu*0.9)add('o','Heat balance doesn\'t close',`Heat to water (${Math.round(o.thr).toLocaleString()} BTU/h) is less than the compressor\'s own heat (${Math.round(o.compBtu).toLocaleString()} BTU/h). That can\'t happen, so a flow, water temperature or amp reading is off.`,'Energy balance');
  o.evLoad=o.thr!=null&&o.compBtu&&m!=='est'?o.thr-o.compBtu:null;o.latShare=o.latent!=null&&o.evLoad>0?o.latent/o.evLoad*100:null;
- if(o.latent!=null&&o.evLoad!=null&&o.latent>o.evLoad*1.05)F.push(['n','Condensate check off','The condensate shows more latent load than the whole evaporator load from the water side. Recheck the collection time, the weight or the water readings.']);
- if(o.nc!=null&&o.nc<=10)F.push(['g','No non-condensables','Standing pressure matches saturation: no sign of non-condensables.']);
- if(dl!=null&&dl>225)F.push(['r','Hot discharge','Discharge line '+dl.toFixed(0)+' °F is over 225 °F. Don\'t raise head on this one until that\'s sorted.']);
- if(o.floor&&o.gpm!=null)F.push(['n','Flow is a floor','No evaporator load given, so this flow is a floor: actual flow is at least this.']);
- if(!F.some(x=>x[0]!=='g')&&o.gpm!=null&&o.dt!=null){if(tS!=null&&tA!=null)F.push(['g','Looks good','Water side is within this system\'s targets.']);else F.push(['n','No target set','Measurements only. Enter this system\'s target SCT and healthy approach (System targets on the Log tab) to get water-side calls.'])}
- o.flags=F;o.worst=F.some(x=>x[0]==='r')?'r':F.some(x=>x[0]==='a')?'a':F.length?F[0][0]:'n';
- {const W=F.filter(x=>WATERF.has(x[1]));o.wworst=W.some(x=>x[0]==='r')?'r':W.some(x=>x[0]==='a')?'a':W.some(x=>x[0]==='g')?'g':'n'}
+ if(o.latent!=null&&o.evLoad!=null&&o.latent>o.evLoad*1.05)add('o','Condensate doesn\'t add up','The condensate shows more latent load than the whole evaporator load from the water side. The collection time, the weight or a water reading is off.','Energy balance');
+ if(o.floor&&o.gpm!=null)add('m','Flow is a lower bound','No evaporator load was entered, so this estimated flow counts compressor heat only.','Method');
+ // standing test: always stated, flagged past the general limit
+ if(o.nc!=null){const over=o.nc>10;add(over?'x':'m',over?'Standing pressure over saturation':'Standing pressure near saturation',
+  `${oP} psig at ${oT} °F. Clean ${d.ref||'refrigerant'} sits at ${o.offSat.toFixed(0)} psig at that temperature, so this reads ${o.nc>=0?o.nc.toFixed(1)+' psi over':Math.abs(o.nc).toFixed(1)+' psi under'}.`+(over?' More than about 10 psi over points to non-condensables, provided the system had settled and the gauge reads true.':''),'General practice: about 10 psi')}
+ // limits
+ if(o.pctRla!=null&&o.pctRla>100)add('x','Amps over RLA',`${amps.toFixed(1)} A average is ${o.pctRla.toFixed(0)}% of the ${rla} A RLA.`,'Nameplate RLA as entered');
+ if(dl!=null&&dl>225)add('x','Discharge line over 225 °F',`${dl.toFixed(0)} °F on the discharge line.`,'Copeland guideline');
+ if(o.imb!=null&&o.imb>10)add('x','Phase current imbalance over 10%',`${o.imb.toFixed(1)}% between phases.`,'General practice');
+ if(o.sh!=null&&o.sh<8)add('x','Low superheat at the compressor',`${o.sh.toFixed(1)} °F. Under about 8 °F risks liquid reaching the compressor.`,'General practice');
+ if(o.evsh!=null&&(o.evsh<4||o.evsh>15))add('x','TXV superheat outside 4–15 °F',`${o.evsh.toFixed(1)} °F at the evaporator outlet.`,'General practice');
+ if(o.fullGpm!=null&&o.gpm){o.hr=o.fullGpm/o.gpm;add('m','Valve full open',`${o.fullGpm.toFixed(1)} gpm, ${o.hr.toFixed(1)}× the flow on this test.`,'Measured')}
+ // calls against this system's own targets
+ const tgt=tS!=null&&tA!=null,tb=tgt?`Target SCT ${tS} °F, approach ${tA} °F`+(_g.src?` (${_g.src})`:''):'';
+ if(tgt&&o.sct!=null&&o.app!=null){
+  if(o.app>tA+2)add(o.app>tA*2+2?'r':'a','Approach above target',`${o.app.toFixed(1)} °F against a target of ${tA} °F.`,tb);
+  if(o.sct<tS-5)add('a','Head below target',`SCT ${o.sct.toFixed(1)} °F against ${tS} °F. At target head it would need less water.`,tb);
+  if(o.sct>tS+5&&o.app<=tA+2)add('r','Short of water',`SCT ${o.sct.toFixed(1)} °F against ${tS} °F with the barrel at its target approach: it needs more water than it gets.`,tb);
+  else if(o.sct>tS+5)add('a','Head above target',`SCT ${o.sct.toFixed(1)} °F against ${tS} °F.`,tb);
+  if(o.save!=null&&o.save>0.5)add('a','More water than its targets need',`${o.gpm.toFixed(1)} gpm now; about ${o.newGpm.toFixed(1)} gpm at its target SCT and approach.`,tb);
+  if(!F.some(x=>x[0]==='r'||x[0]==='a'))add('g','Within its targets',`SCT ${o.sct.toFixed(1)} °F, approach ${o.app.toFixed(1)} °F.`,tb)}
+ o.flags=F;
+ const TC=F.filter(x=>x[0]==='r'||x[0]==='a'||x[0]==='g');
+ o.worst=TC.some(x=>x[0]==='r')?'r':TC.some(x=>x[0]==='a')?'a':TC.length?'g':'n';
+ o.nflag=F.filter(x=>x[0]==='x'||x[0]==='o').length;
+ o.fouled=false;
+ // compressor: measured against its nameplate and the stated limits only
+ const cx=F.filter(x=>x[0]==='x'&&['Amps over RLA','Discharge line over 225 °F','Phase current imbalance over 10%'].includes(x[1]));
+ if(cx.length)o.comp={s:'x',k:'Outside limits',t:cx.map(x=>x[1]).join(', ')};
+ else if(o.pctRla!=null)o.comp={s:'m',k:'Within limits',t:`${o.pctRla.toFixed(0)}% of RLA`+(dl!=null?`, discharge line ${dl.toFixed(0)} °F`:'')+(o.imb!=null?`, imbalance ${o.imb.toFixed(1)}%`:'')+(o.share!=null?`. Its heat is ${o.share.toFixed(0)}% of the heat to water`:'')};
+ else o.comp={s:'n',k:'Not checked',t:'Needs amps, volts and RLA.'};
  return o}
 
 function readForm(){const d={method};for(const k of FIELDS)d[k]=$(k).value;return d}
@@ -667,10 +695,17 @@ function renderOut(){
   ['Compressor',[['Average amps',o.amps,v=>f1(v)+' A','amps'],['Phase imbalance',o.imb,v=>v.toFixed(1)+'%','imb'],['Amps vs RLA',o.pctRla,v=>v.toFixed(0)+'%','rla'],['Compressor heat',o.compBtu,v=>f0(v)+' BTU/h','cheat'],['Share of water heat',o.share,v=>v.toFixed(0)+'%','share']]]];
  const html=G.map(([h,rows])=>{const r=rows.filter(x=>x[1]!=null);return r.length?`<div class="grp"><h3>${h}</h3><div class="rd">${r.map(([k,v,fm,t])=>`<div><span>${esc(k)}${t?IB(t):''}</span><b>${esc(fm(v))}</b></div>`).join('')}</div></div>`:''}).join('');
  $('oRd').innerHTML=html||'<p class="mut small" style="margin:12px 0">Enter head pressure, water temps and flow to see results.</p>';
- $('oFl').innerHTML=o.flags.map(([c,h,t])=>`<div class="flag ${c}"><b>${esc(h)}</b><span>${esc(t)}</span></div>`).join('')+(o.comp.k!=='Not checked'||['ampA','ampB','ampC','volts','rla'].some(k=>(d[k]||'').trim())?`<div class="flag ${o.comp.s}"><b>Compressor: ${esc(o.comp.k)}${IB('comp')}</b><span>${esc(o.comp.t)}</span></div>`:'');
+ {const one=f=>`<div class="flag ${f[0]}"><b>${f[0]==='x'?'<em class="tag">Outside a limit</em> ':f[0]==='o'?'<em class="tag">Observed</em> ':''}${esc(f[1])}</b><span>${esc(f[2])}</span>${f[3]?`<span class="basis">Basis: ${esc(f[3])}</span>`:''}</div>`;
+  const tc=o.flags.filter(f=>'rag'.includes(f[0])),ck=o.flags.filter(f=>'xo'.includes(f[0])),ms=o.flags.filter(f=>f[0]==='m');
+  const any=o.gpm!=null||o.sct!=null||o.nc!=null;let h='';
+  if(any){h+=`<h3 class="fh">Against this system's targets</h3>`+(tc.length?tc.map(one).join(''):`<p class="small mut fnone">${o.tS!=null&&o.tA!=null?'Needs head pressure, water temperatures and flow.':'No targets set for this system, so no water-side calls. Add them under System targets once you have them.'}</p>`);
+   h+=`<h3 class="fh">Checks</h3>`+(ck.length||ms.length?ck.concat(ms).map(one).join(''):'<p class="small mut fnone">Nothing outside a stated limit.</p>');
+   const showC=o.comp.k!=='Not checked'||['ampA','ampB','ampC','volts','rla'].some(k=>(d[k]||'').trim());
+   if(showC)h+=`<div class="flag ${o.comp.s}"><b>Compressor: ${esc(o.comp.k)}${IB('comp')}</b><span>${esc(o.comp.t.replace(/\.$/,""))}.</span><span class="basis">Basis: nameplate RLA as entered, Copeland 225 °F discharge line guideline, 10% imbalance (general practice)</span></div>`}
+  $('oFl').innerHTML=h}
 }
 
-const SC={r:'var(--red)',a:'var(--amb)',g:'var(--grn)',n:'var(--mut)'};
+const SC={r:'var(--red)',a:'var(--amb)',g:'var(--grn)',n:'var(--mut)',x:'var(--fg)',o:'var(--fg)',m:'var(--mut)'};
 const fdt=t=>t?new Date(t).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'—';
 const uidOf=t=>t.uid||slug(t.unit||'');
 const RUNK=['psig','liqP','llt','ewt','lwt','gpmIn','sucP','sucT','ampA','ampB','ampC','evP','airT'];
@@ -686,45 +721,23 @@ function latestOf(list){const by=new Map();for(const t of list){const k=uidOf(t)
   c._newest=arr[0].t;out.push(c)}
  return out}
 function latest(){return latestOf(tests)}
-const findTxt=o=>(o.flags.filter(f=>f[0]!=='g').map(f=>f[1]).join(' · '))||(o.flags[0]?o.flags[0][1]:'');
-let chartRows=[],showAll=false,ovRows=[],openH=new Set(),sel=new Set(local('cwc-sel')||[]);
-const SV={r:'var(--s-r)',a:'var(--s-a)',g:'var(--s-g)',n:'var(--s-n)'};
+const findTxt=o=>o.flags.filter(f=>'raxo'.includes(f[0])).sort((a,b)=>SEV[a[0]]-SEV[b[0]]).map(f=>f[1]).join(' · ')||(o.worst==='g'?'Within its targets':'');
+let chartRows=[],showAll=false,ovRows=[],openH=new Set(),sel=new Set(local('cwc-selsys')||[]);
+const SV={r:'var(--s-r)',a:'var(--s-a)',g:'var(--s-g)',n:'var(--s-n)',x:'var(--fg)',o:'var(--fg)',m:'var(--s-n)'};
 // status shape: good = circle, watch = triangle, problem = square, unknown = ring
 function shapeSvg(k,cx,cy,r,fill,stroke){const sw=`stroke="${stroke}" stroke-width="2"`;
  if(k==='r')return `<rect x="${cx-r*.88}" y="${cy-r*.88}" width="${r*1.76}" height="${r*1.76}" rx="2" fill="${fill}" ${sw}/>`;
  if(k==='a')return `<path d="M${cx} ${cy-r*1.1}L${cx+r*1.05} ${cy+r*.75}L${cx-r*1.05} ${cy+r*.75}Z" fill="${fill}" ${sw} stroke-linejoin="round"/>`;
- if(k==='n')return `<circle cx="${cx}" cy="${cy}" r="${r*.8}" fill="none" stroke="${fill}" stroke-width="2.5"/>`;
+ if(k==='n'||k==='m')return `<circle cx="${cx}" cy="${cy}" r="${r*.8}" fill="none" stroke="${fill}" stroke-width="2.5"/>`;
+ if(k==='x'||k==='o')return `<path d="M${cx} ${cy-r}L${cx+r} ${cy}L${cx} ${cy+r}L${cx-r} ${cy}Z" fill="none" stroke="${fill}" stroke-width="2.2" stroke-linejoin="round"/>`;
  return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill}" ${sw}/>`}
 const icon=k=>`<svg class="sh" style="color:${SV[k]}" width="13" height="13" viewBox="0 0 14 14" aria-hidden="true">${shapeSvg(k,7,7,5,'currentColor','none')}</svg>`;
-const WATERF=new Set(['Barrel fouled','Rise under 10 °F','Low water rise','Head below target','Possible scale','Short of water','Valve not closing','Looks good','Little valve headroom','Limited valve headroom','Good valve headroom']);
-const statusWord={r:'Problem',a:'Watch',g:'Good',n:'No verdict'};
+const statusWord={r:'Problem against its targets',a:'Watch against its targets',g:'Within its targets',n:'No targets set',x:'Outside a limit',o:'Observed',m:'Measured'};
 
 // ---- reports --------------------------------------------------------------
 // Built from the same tests as the Overview. Each report is a list of sections
 // ({h, p[], t:{c,r}, ol[]}) rendered both as HTML and as plain text.
-const FIX={
- 'Valve not closing':'Penn valve passes water with the compressor off. Raise its setpoint, clean it, or replace it.',
- 'Rise under 10 °F':'Water goes through barely used. Raise the Penn valve setpoint and re-check the flow.',
- 'Low water rise':'Room to cut flow. Raise the Penn valve setpoint in small steps and re-check.',
- 'Head below target':'Head pressure is below target. Raise the Penn valve setpoint toward the target SCT.',
- 'Barrel fouled':'Head is at target but the water can\'t pick up the heat. Descale or clean the barrel.',
- 'Possible scale':'Large approach with a decent rise. Check the barrel for scale.',
- 'Short of water':'Barrel works but isn\'t getting enough water. Check supply pressure and the strainer.',
- 'Little valve headroom':'Valve full open gives little more water. Check supply pressure and the strainer before hot test conditions.',
- 'Limited valve headroom':'Tight on water at the hottest conditions. Check supply pressure and the strainer.',
- 'Non-condensables':'Standing pressure above saturation. Recover, evacuate and recharge.',
- 'Overcharge likely':'Liquid backing up in the barrel. Check the charge.',
- 'High subcooling':'Subcooling is high. Check the charge.',
- 'Phase imbalance':'Current imbalance between phases. Check voltage balance and connections, then the windings.',
- 'Hot discharge':'Discharge line over 225 °F. Check the liquid quench before raising head pressure.',
- 'Low superheat':'Liquid floodback risk at the compressor. Check the liquid quench valve.',
- 'High superheat':'High suction superheat pushes discharge temperature up. Check the quench valve is feeding.',
- 'Coil held cold by EPR':'Expected at a warm room with the EPR holding the evap pressure. Raise the EPR to run the coil warmer (less load, less frost). If the evap pressure is lower than the EPR setting, check for ice, dirt or a fan problem.',
- 'Heat balance off':'The readings don\'t add up. Re-take the water temps and flow.',
- 'Low TXV superheat':'TXV is overfeeding or the load is light. Check the TXV and its bulb before touching the charge.',
- 'High TXV superheat':'Coil is starved. Check for low charge, a restriction, or the TXV.',
- 'Flow is a floor':'Flow was estimated without a meter reading. Measure it to confirm.'};
-const SEV={r:0,a:1,n:2,g:3};
+const SEV={r:0,a:1,x:2,o:2,g:3,n:4,m:5};
 const dd=t=>{if(!t)return '—';const d=new Date(t);return d.toLocaleDateString([],d.getFullYear()===new Date().getFullYear()?{month:'short',day:'numeric'}:{year:'numeric',month:'short',day:'numeric'})};
 const n1=v=>v==null?'—':v.toFixed(1),n2=v=>v==null?'—':v.toFixed(2);
 
@@ -738,50 +751,53 @@ function repScope(){
   label=(f?dd(from):'Start')+' to '+(t?dd(to):'today')}
  const who=$('rWho').value,q=$('rFind').value.trim().toLowerCase();
  let all=tests.filter(t=>(t.t||0)>=from&&(t.t||0)<=to);
- if(who==='sel')all=all.filter(t=>sel.has(t.id));else if(who)all=all.filter(t=>t.ref===who);
+ if(who==='sel')all=all.filter(t=>sel.has(uidOf(t)));else if(who)all=all.filter(t=>t.ref===who);
  if(q)all=all.filter(t=>(t.unit||'').toLowerCase().includes(q));
  const m=new Map();for(const t of latestOf(all))m.set(uidOf(t),t)
  const lat=[...m.values()].map(u=>({u,o:calc(u)}));
- return {all,lat,label:label+(who==='sel'?', ticked tests':who?', '+who:'')+(q?', systems matching "'+$('rFind').value.trim()+'"':'')}}
+ return {all,lat,label:label+(who==='sel'?', ticked systems':who?', '+who:'')+(q?', systems matching "'+$('rFind').value.trim()+'"':'')}}
+
+const KIND={r:'Against its targets',a:'Against its targets',g:'Against its targets',x:'Outside a limit',o:'Observed',m:'Measured'};
+const flagLine=f=>f[2]+(f[3]?` Basis: ${f[3]}.`:'');
 
 function secSummary(S){const {lat,all}=S;
  const tot=lat.reduce((s,r)=>s+(r.o.gpm||0),0),sav=lat.reduce((s,r)=>s+(r.o.save||0),0),well=num(cfg.well);
- const c=k=>lat.filter(r=>r.o.worst===k).length,ro=lat.filter(r=>r.o.comp.k==='Ruled out').length,su=lat.filter(r=>r.o.comp.k==='Suspect').length;
+ const c=k=>lat.filter(r=>r.o.worst===k).length,nt=c('n'),wt=lat.length-nt,nf=lat.filter(r=>r.o.nflag>0).length;
+ const wl=lat.filter(r=>r.o.comp.k==='Within limits').length,ol=lat.filter(r=>r.o.comp.k==='Outside limits').length;
  const p=[];
  if(!lat.length)p.push('No tests in this period.');
- else{p.push(`${lat.length} system${lat.length>1?'s':''} tested (${all.length} test${all.length>1?'s':''}). Latest flow adds up to ${tot.toFixed(1)} gpm${well?` against a well supply of ${well.toFixed(1)} gpm, ${tot>well?(tot-well).toFixed(1)+' gpm over':(well-tot).toFixed(1)+' gpm to spare'}`:''}.`);
-  p.push(`${c('r')} system${c('r')===1?' has':'s have'} problems, ${c('a')} to watch, ${c('g')} good${c('n')?`, ${c('n')} with no verdict (no target set or not enough readings)`:''}.${hasTgt()?` Raising setpoints to each system's target SCT${lat.some(r=>r.o.fouled)?' and cleaning fouled barrels':''} could save about ${sav.toFixed(1)} gpm.`:''}`);
-  p.push(`Compressors: ${ro} ruled out, ${su} suspect, ${lat.length-ro-su} not checked.`)}
- return {key:'sum',h:'Summary',kpis:[[String(lat.length),'Systems tested'],[String(all.length),'Tests'],[tot.toFixed(1)+' gpm',num(cfg.well)?(tot>num(cfg.well)?`Total flow: ${(tot-num(cfg.well)).toFixed(1)} over the ${num(cfg.well)} gpm well`:`Total flow, of ${num(cfg.well)} gpm well supply`):'Total flow, latest tests'],[sav.toFixed(1)+' gpm','Could save'],[`${c('r')} · ${c('a')} · ${c('g')}`,'Problem · watch · good'],[ro+' of '+lat.length,'Compressors ruled out']],p}}
-
+ else{p.push(`${lat.length} system${lat.length>1?'s':''} tested (${all.length} test${all.length>1?'s':''}). Latest flow adds up to ${tot.toFixed(1)} gpm${well?` against a well supply of ${well.toFixed(1)} gpm`:''}.`);
+  p.push(wt?`${wt} of ${lat.length} systems have their own targets set: ${c('r')} problem, ${c('a')} watch, ${c('g')} within.${sav>0?` At their targets they would use about ${sav.toFixed(1)} gpm less.`:''}`:'No system has targets set, so this report makes no water-side calls. Everything below is measured or calculated directly from measurements.');
+  p.push(`${nf} system${nf===1?' has':'s have'} a check outside a stated limit or something observed. Compressors: ${wl} within limits, ${ol} outside, ${lat.length-wl-ol} not checked.`)}
+ const k=[[String(lat.length),'Systems tested'],[String(all.length),'Tests'],[tot.toFixed(1)+' gpm','Total flow, latest tests'],[wt+' of '+lat.length,'Systems with targets']];
+ if(wt)k.push([`${c('r')} · ${c('a')} · ${c('g')}`,'Problem · watch · within']);
+ k.push([String(nf),'Systems with a flagged check'],[wl+' of '+lat.length,'Compressors within limits']);
+ return {key:'sum',h:'Summary',kpis:k,p}}
 function secAction(S){
- const items=S.lat.filter(r=>r.o.flags.some(f=>f[0]==='r'||f[0]==='a')||r.o.comp.k==='Suspect')
-  .sort((a,b)=>SEV[a.o.worst]-SEV[b.o.worst]||(b.o.save||0)-(a.o.save||0)||(b.o.gpm||0)-(a.o.gpm||0));
- const ol=items.map(({u,o})=>{const fl=o.flags.filter(f=>f[0]==='r'||f[0]==='a').sort((a,b)=>SEV[a[0]]-SEV[b[0]]);
-  const what=fl.map(f=>FIX[f[1]]||f[2]).filter((v,i,a)=>a.indexOf(v)===i);
-  if(o.comp.k==='Suspect')what.push('Compressor: '+o.comp.t);
-  const facts=[o.gpm!=null?n2(o.gpm)+' gpm':null,o.dt!=null?'rise '+n1(o.dt)+' °F':null,o.app!=null?'approach '+n1(o.app)+' °F':null,o.sct!=null?'SCT '+n1(o.sct)+' °F':null,o.save?'could save '+n2(o.save)+' gpm':null].filter(Boolean).join(', ');
-  return {k:o.worst,head:`${u.unit}: ${fl.map(f=>f[1]).join(', ')||'Compressor suspect'}`,sub:facts+' · tested '+dd(u.t),body:what}});
- return {key:'act',h:'Action list',p:[items.length?'Worst first; within each level, the biggest possible water savings first.':'Nothing to fix in this period.'],ol}}
-
+ const items=S.lat.filter(r=>r.o.flags.some(f=>'raxo'.includes(f[0])))
+  .map(r=>({...r,top:Math.min(...r.o.flags.filter(f=>'raxo'.includes(f[0])).map(f=>SEV[f[0]]))}))
+  .sort((a,b)=>a.top-b.top||(b.o.gpm||0)-(a.o.gpm||0));
+ const ol=items.map(({u,o})=>{const fl=o.flags.filter(f=>'raxo'.includes(f[0])).sort((a,b)=>SEV[a[0]]-SEV[b[0]]);
+  const facts=[o.gpm!=null?n1(o.gpm)+' gpm':null,o.dt!=null?'rise '+n1(o.dt)+' °F':null,o.app!=null?'approach '+n1(o.app)+' °F':null,o.sct!=null?'SCT '+n1(o.sct)+' °F':null].filter(Boolean).join(', ');
+  return {k:fl[0][0]==='r'||fl[0][0]==='a'?fl[0][0]:'x',head:`${u.unit}: ${fl.map(f=>f[1]).join(', ')}`,sub:(facts?facts+' · ':'')+'tested '+dd(u.t),body:fl.map(f=>`${KIND[f[0]]}. ${flagLine(f)}`)}});
+ return {key:'act',h:'Needs attention',p:[items.length?'Systems with a call against their own targets, a check outside a stated limit, or something observed. Each line says what it is based on.':'Nothing flagged in this period.'],ol}}
 function secFindings(S){const g=new Map();
- for(const r of S.lat)for(const f of r.o.flags)if(f[0]==='r'||f[0]==='a'){if(!g.has(f[1]))g.set(f[1],{k:f[0],rows:[]});g.get(f[1]).rows.push(r)}
+ for(const r of S.lat)for(const f of r.o.flags)if('raxo'.includes(f[0])){if(!g.has(f[1]))g.set(f[1],{k:f[0],b:f[3],rows:[]});g.get(f[1]).rows.push(r)}
  const groups=[...g.entries()].sort((a,b)=>SEV[a[1].k]-SEV[b[1].k]||b[1].rows.length-a[1].rows.length);
- return {key:'find',h:'Findings by type',p:[groups.length?`${groups.length} kind${groups.length>1?'s':''} of finding across ${S.lat.length} system${S.lat.length>1?'s':''}.`:'No findings in this period.'],
-  sub:groups.map(([name,{k,rows}])=>({h:name+' ('+rows.length+')',k,p:[FIX[name]||''],t:{c:['System','Tested','gpm','Rise °F','Approach','SCT °F','Could save'],n:[2,3,4,5,6],
-   r:rows.sort((a,b)=>(b.o.gpm||0)-(a.o.gpm||0)).map(({u,o})=>[u.unit,dd(u.t),n2(o.gpm),n1(o.dt),n1(o.app),n1(o.sct),o.save?n2(o.save):'—'])}}))}}
-
-function secComp(S){const rows=S.lat.slice().sort((a,b)=>({Suspect:0,'Ruled out':2}[a.o.comp.k]??1)-({Suspect:0,'Ruled out':2}[b.o.comp.k]??1)||(a.u.unit||'').localeCompare(b.u.unit||'',undefined,{numeric:true}));
- return {key:'comp',h:'Compressor check',p:['The condenser rejects the evaporator load plus the compressor\'s electrical input, so a compressor can only add as much heat to the water as the power it draws. "Ruled out" means amps at or under RLA, discharge line under 225 °F, and a heat balance that adds up.'],
-  t:{c:['System','Verdict','Amps','% RLA','Imbalance','Discharge °F','gpm from its heat','Share of water heat','Why'],n:[2,3,4,5,6,7],w:8,
-   r:rows.map(({u,o})=>[u.unit,o.comp.k,o.amps==null?'—':n1(o.amps),o.pctRla==null?'—':o.pctRla.toFixed(0)+'%',o.imb==null?'—':o.imb.toFixed(1)+'%',u.dlt||'—',o.compGpm==null?'—':n2(o.compGpm)+' of '+n2(o.gpm),o.share==null?'—':o.share.toFixed(0)+'%',o.comp.k==='Not checked'?'Needs amps, volts, RLA and flow':o.comp.k==='Suspect'?o.comp.t.replace('Needs a closer look: ',''):'—'])}}}
+ return {key:'find',h:'Flags by type',p:[groups.length?`${groups.length} kind${groups.length>1?'s':''} of flag across ${S.lat.length} system${S.lat.length>1?'s':''}.`:'Nothing flagged in this period.'],
+  sub:groups.map(([name,{k,b,rows}])=>({h:name+' ('+rows.length+')',k:k==='o'?'x':k,p:[KIND[k]+(b?'. Basis: '+b+'.':'.')],t:{c:['System','Tested','gpm','Rise °F','Approach °F','SCT °F','Detail'],n:[2,3,4,5],w:6,
+   r:rows.sort((a,b)=>(b.o.gpm||0)-(a.o.gpm||0)).map(({u,o})=>[u.unit,dd(u.t),n1(o.gpm),n1(o.dt),n1(o.app),n1(o.sct),(o.flags.find(f=>f[1]===name)||[])[2]||''])}}))}}
+function secComp(S){const rows=S.lat.slice().sort((a,b)=>({'Outside limits':0,'Within limits':2}[a.o.comp.k]??1)-({'Outside limits':0,'Within limits':2}[b.o.comp.k]??1)||(a.u.unit||'').localeCompare(b.u.unit||'',undefined,{numeric:true}));
+ return {key:'comp',h:'Compressor check',p:['Each compressor is measured against its nameplate RLA (as entered), the Copeland 225 °F discharge line guideline and a 10% phase imbalance (general practice). A compressor can only add as much heat to the water as the power it draws; the last columns show how much of the water\'s heat that is.'],
+  t:{c:['System','Limits','Amps','% RLA','Imbalance','Discharge °F','gpm from its heat','Share of water heat','Outside'],n:[2,3,4,5,6,7],w:8,
+   r:rows.map(({u,o})=>[u.unit,o.comp.k,o.amps==null?'—':n1(o.amps),o.pctRla==null?'—':o.pctRla.toFixed(0)+'%',o.imb==null?'—':o.imb.toFixed(1)+'%',u.dlt||'—',o.compGpm==null?'—':n2(o.compGpm)+' of '+n2(o.gpm),o.share==null?'—':o.share.toFixed(0)+'%',o.comp.k==='Not checked'?'Needs amps, volts and RLA':o.comp.k==='Outside limits'?o.comp.t:'—'])}}}
 
 function secHist(S){const by=new Map();for(const t of S.all){const k=uidOf(t);by.set(k,(by.get(k)||[]).concat(t))}
  const units=[...by.values()].map(a=>a.sort((x,y)=>(x.t||0)-(y.t||0))).sort((a,b)=>(a[0].unit||'').localeCompare(b[0].unit||'',undefined,{numeric:true}));
  return {key:'hist',h:'System history',p:[units.some(a=>a.length>1)?'Each system\'s tests oldest to newest, with the change in flow from first to latest.':'Only one test per system in this period. Re-test a system after a setpoint change or cleaning to see before and after here.'],
   sub:units.map(a=>{const f=calc(a[0]).gpm,l=calc(a[a.length-1]).gpm,ch=a.length>1&&f!=null&&l!=null?l-f:null;
    return {h:a[a.length-1].unit+(a.length>1?` (${a.length} tests)`:''),p:[ch==null?'':`Flow ${ch<0?'down':'up'} ${Math.abs(ch).toFixed(2)} gpm, from ${n2(f)} to ${n2(l)}${f?` (${Math.abs(ch/f*100).toFixed(0)}% ${ch<0?'less':'more'})`:''}.`].filter(Boolean),
-    t:{c:['Tested','Air in °F','Head psig','gpm','Rise °F','Approach','Findings'],n:[1,2,3,4,5],w:6,r:a.map(t=>{const o=calc(t);return [dd(t.t),t.airT||'—',t.psig||'—',n2(o.gpm),n1(o.dt),n1(o.app),(o.flags.filter(x=>x[0]!=='g'&&x[1]!=='No target set').map(x=>x[1]).join(', '))||(o.tS!=null&&o.tA!=null?'Looks good':'—')]})}}})}}
+    t:{c:['Tested','Air in °F','Head psig','gpm','Rise °F','Approach','Calls and checks'],n:[1,2,3,4,5],w:6,r:a.map(t=>{const o=calc(t);return [dd(t.t),t.airT||'—',t.psig||'—',n2(o.gpm),n1(o.dt),n1(o.app),findTxt(o)||'Nothing flagged']})}}})}}
 
 // ---- report section charts with a per-section system picker ----------------
 const CAT=['--c1','--c2','--c3','--c4','--c5','--c6','--c7','--c8'];
@@ -791,7 +807,7 @@ const saveSecOff=()=>local('cwc-secoff',secOff);
 function sysList(S){return S.lat.map(r=>({k:uidOf(r.u),n:r.u.unit||'',w:r.o.worst})).sort((a,b)=>a.n.localeCompare(b.n,undefined,{numeric:true}))}
 function pickRows(key,S){const off=offSet(key);return S.lat.filter(r=>!off.has(uidOf(r.u)))}
 function sysLabel(key,S){const all=sysList(S),off=offSet(key),on=all.filter(x=>!off.has(x.k)).length;return on===all.length?`All ${all.length}`:`${on} of ${all.length}`}
-const CHART_TITLE={sum:'Flow by system',act:'Water that could be saved, by system',find:'Systems with each finding',comp:'Compressor amps as % of RLA',hist:'Flow over time'};
+const CHART_TITLE={sum:'Flow by system',act:'Water the targets would save, by system',find:'Systems with each flag',comp:'Compressor amps as % of RLA',hist:'Flow over time'};
 
 function barRows(items,max,unit,ref){// items: {name,k,v,v2,label}
  if(!items.length)return '<p class="none">No systems selected, or nothing to show for them.</p>';
@@ -803,13 +819,13 @@ function chartBody(key,S){const rows=pickRows(key,S);
   return barRows(it,Math.max(1,...it.map(i=>i.v+i.v2)))+(it.length&&hasTgt()?'<p class="small mut">Solid: flow needed at the target SCT. Striped: what could be saved.</p>':'')}
  if(key==='act'){const it=rows.filter(r=>r.o.save>0.005).sort((a,b)=>b.o.save-a.o.save).map(r=>({name:r.u.unit,k:r.o.worst,v:r.o.save,v2:0,label:n2(r.o.save)+' gpm'}));
   return it.length?barRows(it,Math.max(...it.map(i=>i.v))):(hasTgt()?'<p class="none">None of the selected systems could save water at the target SCT.</p>':'<p class="none">No target SCT set, so no savings are estimated.</p>')}
- if(key==='find'){const g=new Map();for(const r of rows)for(const f of r.o.flags)if(f[0]==='r'||f[0]==='a'){const e=g.get(f[1])||{k:f[0],n:0};e.n++;g.set(f[1],e)}
+ if(key==='find'){const g=new Map();for(const r of rows)for(const f of r.o.flags)if('raxo'.includes(f[0])){const e=g.get(f[1])||{k:f[0],n:0};e.n++;g.set(f[1],e)}
   const it=[...g.entries()].sort((a,b)=>SEV[a[1].k]-SEV[b[1].k]||b[1].n-a[1].n).map(([name,e])=>({name,k:e.k,v:e.n,v2:0,label:e.n+(e.n===1?' system':' systems')}));
-  return it.length?barRows(it,Math.max(1,rows.length)):'<p class="none">No findings for the selected systems.</p>'}
- if(key==='comp'){const vk={'Ruled out':'g',Suspect:'r','Not checked':'n'};
+  return it.length?barRows(it,Math.max(1,rows.length)):'<p class="none">Nothing flagged for the selected systems.</p>'}
+ if(key==='comp'){const vk={'Within limits':'m','Outside limits':'x','Not checked':'n'};
   const it=rows.filter(r=>r.o.pctRla!=null).sort((a,b)=>b.o.pctRla-a.o.pctRla).map(r=>({name:r.u.unit,k:vk[r.o.comp.k]||'n',v:r.o.pctRla,v2:0,label:r.o.pctRla.toFixed(0)+'%'}));
   const nc=rows.filter(r=>r.o.pctRla==null).length;
-  return (it.length?barRows(it,Math.max(110,...it.map(i=>i.v)),'',100)+'<p class="small mut">Line marks 100% of RLA. Circle: ruled out. Square: suspect.</p>':'<p class="none">No amps and RLA recorded for the selected systems.</p>')+(nc?`<p class="small mut">${nc} selected system${nc>1?'s have':' has'} no amps or RLA yet.</p>`:'')}
+  return (it.length?barRows(it,Math.max(110,...it.map(i=>i.v)),'',100)+'<p class="small mut">Line marks 100% of the nameplate RLA. Diamond: outside a limit.</p>':'<p class="none">No amps and RLA recorded for the selected systems.</p>')+(nc?`<p class="small mut">${nc} selected system${nc>1?'s have':' has'} no amps or RLA yet.</p>`:'')}
  if(key==='hist')return `<div class="hfig" data-hist="1"><svg role="img" aria-label="Flow over time for the selected systems"></svg></div><div class="hleg"></div>`;
  return ''}
 
@@ -885,7 +901,7 @@ function tblHtml(t){return `<div class="scroll"><table><thead><tr>${t.c.map((c,i
 function secHtml(s,lvl){const H=lvl?'h4':'h3';let h=lvl?`<${H}>${s.k?icon(s.k):''}${esc(s.h)}</${H}>`:'';
  if(s.kpis)h+=`<div class="kpis">${s.kpis.map(([b,t])=>`<div><b>${esc(b)}</b><span>${esc(t)}</span></div>`).join('')}</div>`;
  for(const p of s.p||[])if(p)h+=`<p>${esc(p)}</p>`;
- if(!lvl&&s.key&&CHART_TITLE[s.key]&&lastS&&lastS.lat.length)h+=chartBlock(s.key,lastS);
+ if(!lvl&&s.key&&CHART_TITLE[s.key]&&lastS&&lastS.lat.length&&(s.key!=='act'||hasTgt()))h+=chartBlock(s.key,lastS);
  if(s.ol)h+=s.ol.length?`<ol>${s.ol.map(i=>`<li><span class="tag">${icon(i.k)}${esc(i.head)}</span><div class="small mut">${esc(i.sub)}</div>${i.body.map(b=>`<div>${esc(b)}</div>`).join('')}</li>`).join('')}</ol>`:'';
  if(s.ol2&&s.ol2.length)h+=`<ul class="fl2">${s.ol2.map(i=>`<li>${icon(i.k)}<b>${esc(i.head)}</b> ${esc(i.body)}</li>`).join('')}</ul>`;
  for(const t of s.tabs||[])h+=(t.cap?`<p class="small mut" style="margin:10px 0 4px">${esc(t.cap)}</p>`:'')+tblHtml(t);
@@ -931,19 +947,19 @@ function detailRows(u){const out=[];for(const [l,k,un] of DETAIL_IN){let v;
 function calcRows(o){const R=[['SCT',o.sct,'°F',1],['Subcooling',o.sc,'°F',1],['Superheat at compressor',o.sh,'°F',1],['TXV superheat',o.evsh,'°F',1],['Compression ratio',o.cr,'',1],['Water rise',o.dt,'°F',1],['Approach',o.app,'°F',1],['Flow used',o.gpm,'gpm',2],['Heat to water',o.thr,'BTU/h',0],['Barrel UA',o.ua,'BTU/h per °F',0],['Water ΔP',o.wdp,'psi',1],['Valve headroom',o.hr,'×',1],['Flow at target SCT',o.newGpm,'gpm',2],['Could save',o.save,'gpm',2],['Evap temp',o.est,'°F',1],['Coil TD',o.td,'°F',1],['Air dew point',o.adp,'°F',1],['Average amps',o.amps,'A',1],['Phase imbalance',o.imb,'%',1],['% of RLA',o.pctRla,'%',0],['Compressor heat',o.compBtu,'BTU/h',0],['Share of water heat',o.share,'%',0],['Condensate',o.condLbh,'lb/h',2],['Latent load',o.latent,'BTU/h',0],['Standing vs saturation',o.nc,'psi',1]];
  return R.filter(r=>r[1]!=null).map(([l,v,un,dp])=>[l,(dp===0?Math.round(v).toLocaleString():v.toFixed(dp))+(un?' '+un:'')])}
 function secDetail(S){const rows=S.lat.slice().sort((a,b)=>SEV[a.o.worst]-SEV[b.o.worst]||(a.u.unit||'').localeCompare(b.u.unit||'',undefined,{numeric:true}));
- return {key:'det',h:'System details',p:['The latest test of each system in this period: every reading entered, every calculated result, and the findings with what to do.'],
+ return {key:'det',h:'System details',p:['The latest readings of each system in this period: every reading entered, every calculated result, and every call or check with what it is based on.'],
   sub:rows.map(({u,o})=>{const all=sysTests(uidOf(u)).filter(t=>S.all.includes(t)),first=all[0],fo=first&&first!==u?calc(first):null;
-   const fl=o.flags.filter(f=>f[0]!=='g');const p=[`Tested ${fdt(u.t)}${all.length>1?` · ${all.length} tests in this period`:''}. Status: ${statusWord[o.worst]}. Compressor: ${o.comp.k}${o.comp.k!=='Not checked'?' ('+o.comp.t.replace(/\.$/,'')+')':''}.`];
+   const fl=o.flags.slice().sort((a,b)=>SEV[a[0]]-SEV[b[0]]);const p=[`Tested ${fdt(u.t)}${all.length>1?` · ${all.length} tests in this period`:''}. ${statusWord[o.worst]}. Compressor: ${o.comp.k}${o.comp.k!=='Not checked'?' ('+o.comp.t.replace(/\.$/,'')+')':''}.`];
    if(fo){const ch=(a,b,l,un,dp)=>a!=null&&b!=null?`${l} ${a.toFixed(dp)} → ${b.toFixed(dp)} ${un}`:null;const parts=[ch(fo.gpm,o.gpm,'flow','gpm',2),ch(fo.dt,o.dt,'rise','°F',1),ch(fo.app,o.app,'approach','°F',1),ch(fo.sc,o.sc,'subcooling','°F',1)].filter(Boolean);if(parts.length)p.push('Since '+fdt(first.t)+': '+parts.join(', ')+'.')}
    if(u.notes)p.push('Notes: '+u.notes);if(u.airNotes)p.push('Air side: '+u.airNotes);
-   return {h:u.unit,k:o.worst,p,ol2:fl.map(f=>({k:f[0],head:f[1],body:FIX[f[1]]||f[2]})),
+   return {h:u.unit,k:o.worst,p,ol2:fl.map(f=>({k:f[0],head:KIND[f[0]]+': '+f[1],body:flagLine(f)})),
     t:{c:['Reading','Value'],n:[1],r:detailRows(u)},t2:{c:['Calculated','Value'],n:[1],r:calcRows(o)}}})}}
 
 function secMethods(){return {key:'meth',h:'Methods and limits',p:[
  'Saturation temperatures come from CoolProp pressure–temperature tables for R-404A, R-407C, R-134a and R-410A. SCT is the saturation temperature at the discharge pressure (the midpoint of bubble and dew for R-407C). Subcooling is the bubble point at the liquid pressure, or the discharge pressure when no liquid pressure is entered, minus the liquid line temperature. Superheat is the suction line temperature minus the dew point at suction pressure; TXV superheat uses the evap pressure and evap outlet temperature.',
- 'Heat to water = 500 × gpm × water rise. Approach = SCT − water out. Barrel UA = heat to water ÷ log-mean temperature difference between SCT and the water in and out temperatures. Compressor heat = volts × average amps × 1.732 (3-phase) × 0.85 power factor × 3.412 BTU/h per watt. A compressor is ruled out when amps are at or under RLA, the discharge line is under 225 °F and the water heat is more than the compressor heat.',
+ 'Heat to water = 500 × gpm × water rise. Approach = SCT − water out. Barrel UA = heat to water ÷ log-mean temperature difference between SCT and the water in and out temperatures. Compressor heat = volts × average amps × 1.732 (3-phase) × 0.85 power factor × 3.412 BTU/h per watt.',
  (hasTgt()?`Flow at target assumes the same heat load with the Penn valve raised until SCT reaches that system's own target and water leaves at its target minus its healthy approach, both entered per system from the condenser rating or a known-good test. Gallons a day assume continuous running. On visits without a flow reading, Trends estimates flow from the water rise relative to the baseline, assuming the same heat load.`:'No target SCT is set, so the report makes no target-based calls: no water savings, overcharge, low-rise or fouling findings. Every number shown is a measurement or calculated directly from measurements.'),
- (hasTgt()?'Thresholds: rise under 10 °F wastes water, 10–15 °F has room to cut flow; approach over 15 °F with head at target means fouling or charge; subcooling over 15 °F with a large approach suggests overcharge; ':'Flags: ')+'standing pressure more than 10 psi above saturation suggests non-condensables; discharge line over 225 °F, phase imbalance over 10 %, TXV superheat under 4 or over 15 °F, and compressor superheat under 8 °F are flagged.']}}
+ 'What the app says comes in four kinds, kept apart. Measured: readings and results calculated directly from them, with no verdict. Observed: what you recorded (a valve passing water) or readings that can\'t all be right (heat to water less than compressor heat). Outside a limit: a measurement past a stated limit, always shown with where the limit comes from: nameplate RLA as entered; the Copeland 225 °F discharge line guideline; and, as general practice, 10 psi standing pressure over saturation, 10% phase current imbalance, 8 °F compressor superheat and 4–15 °F TXV superheat. Against its targets: calls made only for a system with its own target SCT and approach entered, from the condenser rating or a known-good test. Only these get good, watch and problem colours.']}}
 
 // ---- PDF export --------------------------------------------------------------
 const pdfLibSrc=()=>STANDALONE?['vendor/jspdf.umd.min.js','vendor/jspdf.plugin.autotable.min.js']:['https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js','https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js'];
@@ -954,13 +970,13 @@ function loadPdfLibs(){if(window.jspdf&&window.jspdf.jsPDF&&window.jspdf.jsPDF.A
  const L=pdfLibSrc();pdfLibs=one(L[0]).then(()=>one(L[1])).catch(e=>{pdfLibs=null;throw e});return pdfLibs}
 // Helvetica only covers Latin-1, so swap the few symbols it lacks.
 const pt=s=>String(s??'').replace(/−/g,'-').replace(/Δ/g,'d').replace(/→/g,'to').replace(/≥/g,'>=').replace(/≤/g,'<=').replace(/≈/g,'~').replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/[^\x00-\xff…–—•·°×]/g,'');
-const PC={r:[220,60,61],a:[230,160,10],g:[10,172,35],n:[140,144,160],ink:[20,22,30],mut:[95,100,115],line:[214,219,232],co:[18,64,224],zone:[238,242,255]};
+const PC={r:[220,60,61],a:[230,160,10],g:[10,172,35],n:[140,144,160],x:[60,64,80],o:[60,64,80],m:[140,144,160],ink:[20,22,30],mut:[95,100,115],line:[214,219,232],co:[18,64,224],zone:[238,242,255]};
 function pdfReport(){const R=buildReport(),S=lastS,plain=$('rType').value==='data';const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'pt',format:'letter',orientation:plain?'landscape':'portrait'});
  const W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight(),M=48,CW=W-2*M;let y=M;
  const col=c=>doc.setTextColor(...c),fill=c=>doc.setFillColor(...c),draw=c=>doc.setDrawColor(...c);
  const need=h=>{if(y+h>H-M){doc.addPage();y=M}};
  const text=(s,size,style,c,gap)=>{doc.setFont('helvetica',style||'normal');doc.setFontSize(size);col(c||PC.ink);const lines=doc.splitTextToSize(pt(s),CW);for(const ln of lines){need(size*1.35);doc.text(ln,M,y+size);y+=size*1.35}y+=gap??4};
- const shape=(k,x,cy,r)=>{fill(PC[k]||PC.n);draw(PC[k]||PC.n);if(k==='r')doc.rect(x-r,cy-r,2*r,2*r,'F');else if(k==='a')doc.triangle(x,cy-r*1.15,x+r*1.1,cy+r*.8,x-r*1.1,cy+r*.8,'F');else doc.circle(x,cy,r,'F')};
+ const shape=(k,x,cy,r)=>{fill(PC[k]||PC.n);draw(PC[k]||PC.n);if(k==='r')doc.rect(x-r,cy-r,2*r,2*r,'F');else if(k==='a')doc.triangle(x,cy-r*1.15,x+r*1.1,cy+r*.8,x-r*1.1,cy+r*.8,'F');else if(k==='x'||k==='o'){doc.triangle(x,cy-r*1.2,x+r*1.2,cy,x-r*1.2,cy,'F');doc.triangle(x,cy+r*1.2,x+r*1.2,cy,x-r*1.2,cy,'F')}else if(k==='m'||k==='n'){doc.setLineWidth(1.2);doc.circle(x,cy,r*.85,'S')}else doc.circle(x,cy,r,'F')};
  const table=(t,opts)=>{if(!t||!t.r||!t.r.length)return;doc.autoTable({startY:y,margin:{left:M,right:M},head:[t.c.map(pt)],body:t.r.map(r=>r.map(pt)),styles:{font:'helvetica',fontSize:plain?7:8.5,cellPadding:plain?2:3,textColor:PC.ink,lineColor:PC.line,lineWidth:.5,overflow:'linebreak'},headStyles:{fillColor:PC.zone,textColor:PC.ink,fontStyle:'bold'},
   columnStyles:Object.fromEntries((t.n||[]).map(i=>[i,{halign:'right'}])),theme:'grid',...(opts||{})});y=doc.lastAutoTable.finalY+10};
  const bars=(title,items,max,ref)=>{if(!items.length)return;const rowH=15,h=22+items.length*rowH+8;need(h);
@@ -979,11 +995,11 @@ function pdfReport(){const R=buildReport(),S=lastS,plain=$('rType').value==='dat
   series.forEach((s,i)=>{draw(CC[i]);fill(CC[i]);doc.setLineWidth(1.6);for(let j=1;j<s.length;j++)doc.line(X(s[j-1].t),Y(s[j-1].g),X(s[j].t),Y(s[j].g));for(const p of s)doc.circle(X(p.t),Y(p.g),2.6,'F')});
   y=T+PH+20;let lx=M;doc.setFontSize(8.5);series.forEach((s,i)=>{const nm=pt(s[0].u.unit);const w=doc.getTextWidth(nm)+24;if(lx+w>W-M){lx=M;y+=12}fill(CC[i]);doc.rect(lx,y-5,12,3,'F');col(PC.ink);doc.text(nm,lx+16,y);lx+=w});y+=16};
  const chartFor=key=>{const rows=pickRows(key,S);
-  if(key==='sum'){const it=rows.filter(r=>r.o.gpm).sort((a,b)=>b.o.gpm-a.o.gpm).map(r=>{const need=r.o.save!=null?r.o.gpm-r.o.save:r.o.gpm;return {name:r.u.unit,k:r.o.worst,v:need,v2:r.o.gpm-need,label:n1(r.o.gpm)+' gpm'}});bars('Flow by system (solid: needed at target SCT; striped: could be saved)',it,Math.max(1,...it.map(i=>i.v+i.v2)))}
+  if(key==='sum'){const it=rows.filter(r=>r.o.gpm).sort((a,b)=>b.o.gpm-a.o.gpm).map(r=>{const need=r.o.save!=null?r.o.gpm-r.o.save:r.o.gpm;return {name:r.u.unit,k:r.o.worst,v:need,v2:r.o.gpm-need,label:n1(r.o.gpm)+' gpm'}});bars(hasTgt()?'Flow by system (solid: needed at its target SCT; striped: what its targets would save)':'Flow by system',it,Math.max(1,...it.map(i=>i.v+i.v2)))}
   if(key==='act'){const it=rows.filter(r=>r.o.save>0.005).sort((a,b)=>b.o.save-a.o.save).map(r=>({name:r.u.unit,k:r.o.worst,v:r.o.save,v2:0,label:n2(r.o.save)+' gpm'}));bars('Water that could be saved, by system',it,Math.max(0.01,...it.map(i=>i.v)))}
-  if(key==='find'){const g=new Map();for(const r of rows)for(const f of r.o.flags)if(f[0]==='r'||f[0]==='a'){const e=g.get(f[1])||{k:f[0],n:0};e.n++;g.set(f[1],e)}
-   const it=[...g.entries()].sort((a,b)=>SEV[a[1].k]-SEV[b[1].k]||b[1].n-a[1].n).map(([name,e])=>({name,k:e.k,v:e.n,v2:0,label:e.n+(e.n===1?' system':' systems')}));bars('Systems with each finding',it,Math.max(1,rows.length))}
-  if(key==='comp'){const vk={'Ruled out':'g',Suspect:'r','Not checked':'n'};const it=rows.filter(r=>r.o.pctRla!=null).sort((a,b)=>b.o.pctRla-a.o.pctRla).map(r=>({name:r.u.unit,k:vk[r.o.comp.k]||'n',v:r.o.pctRla,v2:0,label:r.o.pctRla.toFixed(0)+'%'}));bars('Compressor amps as % of RLA (dashed line: 100%)',it,Math.max(110,...it.map(i=>i.v)),100)}
+  if(key==='find'){const g=new Map();for(const r of rows)for(const f of r.o.flags)if('raxo'.includes(f[0])){const e=g.get(f[1])||{k:f[0],n:0};e.n++;g.set(f[1],e)}
+   const it=[...g.entries()].sort((a,b)=>SEV[a[1].k]-SEV[b[1].k]||b[1].n-a[1].n).map(([name,e])=>({name,k:e.k,v:e.n,v2:0,label:e.n+(e.n===1?' system':' systems')}));bars('Systems with each flag',it,Math.max(1,rows.length))}
+  if(key==='comp'){const vk={'Within limits':'m','Outside limits':'x','Not checked':'n'};const it=rows.filter(r=>r.o.pctRla!=null).sort((a,b)=>b.o.pctRla-a.o.pctRla).map(r=>({name:r.u.unit,k:vk[r.o.comp.k]||'n',v:r.o.pctRla,v2:0,label:r.o.pctRla.toFixed(0)+'%'}));bars('Compressor amps as % of RLA (dashed line: 100%)',it,Math.max(110,...it.map(i=>i.v)),100)}
   if(key==='hist'){const sel=rows.map(r=>uidOf(r.u));const series=sel.map(k=>S.all.filter(t=>uidOf(t)===k).sort((a,b)=>(a.t||0)-(b.t||0)).map(t=>({t:t.t||0,g:calc(t).gpm,u:t})).filter(p=>p.g!=null)).filter(s=>s.length).slice(0,8);lines('Flow over time (gpm)',series)}};
  // cover
  fill(PC.co);doc.rect(0,0,W,6,'F');doc.setFont('helvetica','bold');doc.setFontSize(22);col(PC.ink);const tl=doc.splitTextToSize(pt(R.title.replace(/^./,c=>c.toUpperCase())),CW);doc.text(tl,M,y+22);y+=22+tl.length*26;
@@ -991,7 +1007,7 @@ function pdfReport(){const R=buildReport(),S=lastS,plain=$('rType').value==='dat
  for(const s of R.secs){need(150);draw(PC.line);doc.setLineWidth(.8);doc.line(M,y,W-M,y);y+=8;text(s.h,15,'bold',PC.ink,4);
   if(s.kpis){const per=Math.min(4,s.kpis.length),cw=(CW-(per-1)*8)/per;for(let i=0;i<s.kpis.length;i+=per){need(46);s.kpis.slice(i,i+per).forEach(([b,t],j)=>{const x=M+j*(cw+8);draw(PC.line);doc.roundedRect(x,y,cw,40,4,4,'S');doc.setFont('helvetica','bold');doc.setFontSize(13);col(PC.ink);doc.text(pt(b),x+8,y+17);doc.setFont('helvetica','normal');doc.setFontSize(8);col(PC.mut);doc.text(doc.splitTextToSize(pt(t),cw-14)[0],x+8,y+31)});y+=48}}
   for(const p of s.p||[])if(p)text(p,9.5,'normal',PC.ink,5);
-  if(s.key&&S.lat.length)chartFor(s.key);
+  if(s.key&&S.lat.length&&(s.key!=='act'||hasTgt()))chartFor(s.key);
   if(s.ol&&s.ol.length)s.ol.forEach((i,n)=>{need(40);shape(i.k,M+4,y+6,3.4);doc.setFont('helvetica','bold');doc.setFontSize(10);col(PC.ink);const hd=doc.splitTextToSize(pt(`${n+1}. ${i.head}`),CW-14);doc.text(hd,M+12,y+9);y+=hd.length*12+2;
    doc.setFont('helvetica','normal');doc.setFontSize(8.5);col(PC.mut);for(const ln of doc.splitTextToSize(pt(i.sub),CW-14)){need(11);doc.text(ln,M+12,y+8);y+=11}col(PC.ink);doc.setFontSize(9.5);for(const b of i.body)for(const ln of doc.splitTextToSize(pt(b),CW-14)){need(13);doc.text(ln,M+12,y+9);y+=13}y+=6});
   for(const t of s.tabs||[]){need(40);if(t.cap)text(t.cap,8.5,'bold',PC.mut,2);table(t)}
@@ -1064,11 +1080,12 @@ function renderTrends(){if($('vTr').hidden)return;
  const avail=MET.filter(m=>arr.some(t=>metricVal(m,t,base).v!=null));
  // header
  let h=`<div class="thead"><h3>${esc(last.unit)}</h3><span class="mut small">${esc(last.ref||'')} · ${arr.length} reading${arr.length>1?'s':''} · baseline ${esc(dd(base.t))}${arr.length>1?' · latest '+esc(dd(last.t)):''}</span></div>`;
- // net change table
- const rows=avail.map(m=>{const b=metricVal(m,base,base),l=metricVal(m,last,base);const ch=b.v!=null&&l.v!=null&&last!==base?l.v-b.v:null;
+ // net change table: running tests only (standing-pressure and valve-check entries have no running readings)
+ const run=arr.filter(hasRun),nb=run.length?(run.find(t=>t.isBase)||run[0]):base,nl=run.length?run[run.length-1]:last;
+ const rows=avail.map(m=>{const b=metricVal(m,nb,nb),l=metricVal(m,nl,nb);const ch=b.v!=null&&l.v!=null&&nl!==nb?l.v-b.v:null;
   const fv=(v,dp)=>m[0]==='chg'&&v!=null?fmtLbOz(v*16,true):fmtv(v,dp);
-  return `<tr><td>${esc(m[1])}${m[2]&&m[0]!=='chg'?` <span class="mut">${esc(m[2])}</span>`:''}</td><td class="n${b.est?' est':''}">${fv(b.v,m[4])}</td><td class="n${l.est?' est':''}">${last===base?'—':fv(l.v,m[4])}</td><td class="n"><b>${ch==null?'—':m[0]==='chg'?fmtLbOz(ch*16,true):(ch>0?'+':ch<0?'−':'±')+Math.abs(ch).toFixed(m[4])}</b>${ch!=null&&b.v?` <span class="mut pc">(${ch>0?'+':ch<0?'−':''}${Math.abs(ch/b.v*100).toFixed(0)}%)</span>`:''}</td></tr>`}).join('');
- h+=`<div class="blk" style="margin-top:0"><h2>Net change since baseline${IB('tnet')}</h2>${arr.length<2?'<p class="mut small">Only one reading so far. Add another to see the change.</p>':''}<div class="scroll"><table class="ttab"><thead><tr><th>Reading</th><th class="n">Baseline<br><span class="mut small">${esc(dd(base.t))}</span></th><th class="n">Latest<br><span class="mut small">${esc(last===base?'—':dd(last.t))}</span></th><th class="n">Change</th></tr></thead><tbody>${rows}</tbody></table></div>${arr.some(t=>flowOf(t,base).est)?'<p class="small mut est">Italic flow values are estimated from the water rise: same heat load assumed as the baseline.</p>':''}</div>`;
+  return `<tr><td>${esc(m[1])}${m[2]&&m[0]!=='chg'?` <span class="mut">${esc(m[2])}</span>`:''}</td><td class="n${b.est?' est':''}">${fv(b.v,m[4])}</td><td class="n${l.est?' est':''}">${nl===nb?'—':fv(l.v,m[4])}</td><td class="n"><b>${ch==null?'—':m[0]==='chg'?fmtLbOz(ch*16,true):(ch>0?'+':ch<0?'−':'±')+Math.abs(ch).toFixed(m[4])}</b>${ch!=null&&b.v?` <span class="mut pc">(${ch>0?'+':ch<0?'−':''}${Math.abs(ch/b.v*100).toFixed(0)}%)</span>`:''}</td></tr>`}).join('');
+ h+=`<div class="blk" style="margin-top:0"><h2>Net change since baseline${IB('tnet')}</h2>${run.length<2?'<p class="mut small">'+(run.length?'Only one running test so far. Add another to see the change.':'No running tests yet, only standing or valve checks.')+'</p>':''}<div class="scroll"><table class="ttab"><thead><tr><th>Reading</th><th class="n">Baseline<br><span class="mut small">${esc(dd(nb.t))}</span></th><th class="n">Latest<br><span class="mut small">${esc(nl===nb?'—':dd(nl.t))}</span></th><th class="n">Change</th></tr></thead><tbody>${rows}</tbody></table></div>${arr.some(t=>flowOf(t,base).est)?'<p class="small mut est">Italic flow values are estimated from the water rise: same heat load assumed as the baseline.</p>':''}</div>`;
  // charts
  h+=`<div class="blk"><h2>Over time${IB('tcharts')}</h2><div class="mchips">${avail.map(m=>`<label><input type="checkbox" data-met="${m[0]}"${tMetrics.includes(m[0])?' checked':''}>${esc(m[1])}</label>`).join('')}</div>
   <div class="mgrid vz">${avail.filter(m=>tMetrics.includes(m[0])).map(m=>{const l=metricVal(m,last,base);return `<div class="mc"><div class="mh"><b>${esc(m[1])}</b><span class="${l.est?'est':''}">${m[0]==='chg'&&l.v!=null?fmtLbOz(l.v*16,true):fmtv(l.v,m[4])+' '+esc(m[2])}</span></div><div class="mf"><svg data-mchart="${m[0]}" role="img" aria-label="${esc(m[1])} over time"></svg></div></div>`}).join('')||'<p class="mut small">Tick readings above to chart them.</p>'}</div></div>`;
@@ -1212,38 +1229,41 @@ function renderOverview(){
  const lat=latest().map(u=>({u,o:calc(u)}));
  const cnt=k=>lat.filter(r=>r.o.worst===k).length;
  const tot=lat.reduce((s,r)=>s+(r.o.gpm||0),0),sav=lat.reduce((s,r)=>s+(r.o.save||0),0);
- const ro=lat.filter(r=>r.o.comp.k==='Ruled out').length,su=lat.filter(r=>r.o.comp.k==='Suspect').length;
- $('sum').innerHTML=[[lat.length+(lat.length===1?' system':' systems'),tests.length+' test'+(tests.length===1?'':'s')+' saved'],[tot.toFixed(1)+' gpm',num(cfg.well)?(tot>num(cfg.well)?`Total flow: ${(tot-num(cfg.well)).toFixed(1)} over the ${num(cfg.well)} gpm well`:`Total flow, of ${num(cfg.well)} gpm well supply`):'Total flow, latest tests'],...(hasTgt()?[[sav.toFixed(1)+' gpm','Could save at target']]:[]),[`<em class="c" style="color:var(--red)">${cnt('r')}</em> · <em class="c" style="color:var(--amb)">${cnt('a')}</em> · <em class="c" style="color:var(--grn)">${cnt('g')}</em>`,'Problem · watch · good'],[ro+' of '+lat.length,'Compressors ruled out'+(su?', '+su+' suspect':'')]].map(([b,t])=>`<div><b>${b}</b><span>${esc(t)}</span></div>`).join('');
+ const wl=lat.filter(r=>r.o.comp.k==='Within limits').length,ol=lat.filter(r=>r.o.comp.k==='Outside limits').length,nt=cnt('n'),nf=lat.filter(r=>r.o.nflag>0).length;
+ $('sum').innerHTML=[[lat.length+(lat.length===1?' system':' systems'),tests.length+' test'+(tests.length===1?'':'s')+' saved'],[tot.toFixed(1)+' gpm',num(cfg.well)?(tot>num(cfg.well)?`Total flow: ${(tot-num(cfg.well)).toFixed(1)} over the ${num(cfg.well)} gpm well`:`Total flow, of ${num(cfg.well)} gpm well supply`):'Total flow, latest tests'],
+  nt===lat.length?[String(nt),'No targets set, so no water-side calls']:[`<em class="c" style="color:var(--red)">${cnt('r')}</em> · <em class="c" style="color:var(--amb)">${cnt('a')}</em> · <em class="c" style="color:var(--grn)">${cnt('g')}</em>`,`Problem · watch · within, against their own targets (${lat.length-nt} of ${lat.length} have targets)`],
+  [String(nf),'Systems with a check outside a limit or observed'],[wl+' of '+lat.length,'Compressors within limits'+(ol?`, ${ol} outside`:'')]].map(([b,t])=>`<div><b>${b}</b><span>${esc(t)}</span></div>`).join('');
  let rows=(showAll?tests:latest()).map(u=>({u,o:calc(u)}));
  const f=$('oFilt').value,q=$('oFind').value.trim().toLowerCase();
- if(f==='ok')rows=rows.filter(r=>r.o.worst==='g');else if(f==='cs')rows=rows.filter(r=>r.o.comp.k==='Suspect');else if(f)rows=rows.filter(r=>r.o.worst===f);
+ if(f==='ok')rows=rows.filter(r=>r.o.worst==='g');else if(f==='cs')rows=rows.filter(r=>r.o.comp.k==='Outside limits');else if(f==='ck')rows=rows.filter(r=>r.o.nflag>0);else if(f==='nt')rows=rows.filter(r=>r.o.worst==='n');else if(f)rows=rows.filter(r=>r.o.worst===f);
  if(q)rows=rows.filter(r=>(r.u.unit||'').toLowerCase().includes(q));
  const k=$('oSort').value,v=r=>k==='gpm'?-(r.o.gpm??-1):k==='save'?-(r.o.save??-1):k==='dt'?(r.o.dt??1e9):k==='app'?-(r.o.app??-1):k==='t'?-(r.u.t||0):0;
  rows.sort((a,b)=>k==='unit'?(a.u.unit||'').localeCompare(b.u.unit||'',undefined,{numeric:true})||(b.u.t||0)-(a.u.t||0):v(a)-v(b));
  ovRows=rows;
  // charts show the ticked rows, or every listed row when nothing is ticked
- {let ch=false;for(const id of [...sel])if(!tests.some(t=>t.id===id)){sel.delete(id);ch=true}if(ch)local('cwc-sel',[...sel])}
- chartRows=sel.size?tests.filter(t=>sel.has(t.id)).map(u=>({u,o:calc(u)})).sort((a,b)=>{const i=rows.findIndex(r=>r.u.id===a.u.id),j=rows.findIndex(r=>r.u.id===b.u.id);return (i<0?1e9:i)-(j<0?1e9:j)}):rows;
+ {let ch=false;for(const k of [...sel])if(!tests.some(t=>uidOf(t)===k)){sel.delete(k);ch=true}if(ch)saveSel()}
+ chartRows=sel.size?rows.filter(r=>sel.has(uidOf(r.u))):rows;
  const cu=new Map();for(const r of chartRows){const k=uidOf(r.u);cu.set(k,(cu.get(k)||0)+1)}
  chartRows.forEach(r=>r.dup=cu.get(uidOf(r.u))>1);
- $('chartNote').innerHTML=sel.size?`Charts show the <b>${sel.size}</b> ticked test${sel.size>1?'s':''}. <button type="button" class="lnk" id="selClr">Clear ticks</button>`:`Charts show all <b>${rows.length}</b> listed. Tick rows in the comparison to chart only those.`;
- const vis=rows.map(r=>r.u.id).concat(rows.flatMap(r=>!showAll&&openH.has(uidOf(r.u))?(tests.filter(t=>uidOf(t)===uidOf(r.u)&&t.id!==r.u.id).map(t=>t.id)):[]));
+ $('chartNote').innerHTML=sel.size?`Charts show the <b>${sel.size}</b> ticked system${sel.size>1?'s':''}${showAll?', every test':', latest readings'}. <button type="button" class="lnk" id="selClr">Clear ticks</button>`:`Charts show all <b>${new Set(rows.map(r=>uidOf(r.u))).size}</b> listed systems${showAll?', every test':', latest readings'}. Tick systems in the list to chart only those.`;
+ const vis=[...new Set(rows.map(r=>uidOf(r.u)))];
  $('selAll').checked=vis.length>0&&vis.every(id=>sel.has(id));$('selAll').indeterminate=!$('selAll').checked&&vis.some(id=>sel.has(id));
  // flow bars
  const mx=Math.max(1,...chartRows.map(r=>r.o.gpm||0));
  $('fbars').innerHTML=chartRows.filter(r=>r.o.gpm).map(r=>{const need=r.o.save!=null?r.o.gpm-r.o.save:r.o.gpm,extra=r.o.gpm-need;
   const nm=r.u.unit||'',sn=innerWidth<600&&nm.length>16?nm.slice(0,7)+'…'+nm.slice(-8):nm;
-  return `<div class="nm" title="${esc(nm)}: ${esc(statusWord[r.o.wworst])}">${icon(r.o.wworst)}${esc(sn)}${r.dup||showAll?`<span class="dt">${esc(new Date(r.u.t).toLocaleDateString([],{month:'numeric',day:'numeric'}))}</span>`:''}</div><div class="tr" style="--sc:${SV[r.o.wworst]}"><i style="width:${need/mx*100}%;background:var(--sc)"></i>${extra>0.005?`<i style="width:calc(${extra/mx*100}% - 2px)"></i>`:''}</div><div class="v">${r.o.gpm.toFixed(1)}</div>`}).join('')||`<div class="mut small" style="grid-column:1/-1">No saved tests match.</div>`;
+  return `<div class="nm" title="${esc(nm)}: ${esc(statusWord[r.o.worst])}">${icon(r.o.worst)}${esc(sn)}${r.dup||showAll?`<span class="dt">${esc(new Date(r.u.t).toLocaleDateString([],{month:'numeric',day:'numeric'}))}</span>`:''}</div><div class="tr" style="--sc:${SV[r.o.worst]}"><i style="width:${need/mx*100}%;background:var(--sc)"></i>${extra>0.005?`<i style="width:calc(${extra/mx*100}% - 2px)"></i>`:''}</div><div class="v">${r.o.gpm.toFixed(1)}</div>`}).join('')||`<div class="mut small" style="grid-column:1/-1">No saved tests match.</div>`;
  // table
  const byU=new Map();for(const t of tests){const k=uidOf(t);byU.set(k,(byU.get(k)||[]).concat(t))}
  const acts=u=>{const n=tests.filter(t=>uidOf(t)===uidOf(u)).length;
   if(delAsk===u.id)return `<td class="acts2"><span class="small mut">Delete</span><button type="button" class="ghost" data-del="${esc(u.id)}" data-lbl="This test">This test</button><button type="button" class="ghost dz" data-delall="${esc(uidOf(u))}">All ${n} tests</button><button type="button" class="ghost" data-cancel>Cancel</button></td>`;
   return `<td class="acts2"><button type="button" class="ghost" data-ed="${esc(u.id)}">Edit</button>${n>1&&!showAll?`<button type="button" class="ghost" data-ask="${esc(u.id)}">Delete…</button>`:`<button type="button" class="ghost" data-del="${esc(u.id)}">Delete</button>`}</td>`};
- const cells=(u,o)=>`<td>${esc(fdt(u.t))}${u._standT&&u._standT!==u.t?`<div class="small mut">standing test ${esc(dd(u._standT))}</div>`:''}</td><td class="n">${esc(u.airT||'—')}</td><td class="n"><b>${o.gpm==null?'—':(o.floor?'≥':'')+o.gpm.toFixed(2)}</b></td><td class="n">${f1(o.dt)}</td><td class="n">${f1(o.app)}</td><td class="n">${f1(o.sct)}</td><td class="n">${f1(o.sc)}</td><td class="n">${f1(o.sh)}</td><td class="n">${o.cr==null?'—':o.cr.toFixed(1)}</td><td class="n">${f1(o.wdp)}</td><td class="n">${o.hr==null?'—':o.hr.toFixed(1)+'×'}</td><td class="n">${o.pctRla==null?'—':o.pctRla.toFixed(0)+'%'}</td><td class="n">${o.imb==null?'—':o.imb.toFixed(1)+'%'}</td><td class="n">${o.save==null?'—':o.save.toFixed(2)}</td><td><span style="color:${SC[o.comp.s]};font-weight:600">${esc(o.comp.k)}</span></td><td class="fd"><span class="dot" style="background:${SC[o.worst]}"></span>${esc(findTxt(o))}</td>${acts(u)}`;
+const cells=(u,o)=>`<td>${esc(fdt(u.t))}${u._standT&&u._standT!==u.t?`<div class="small mut">standing test ${esc(dd(u._standT))}</div>`:''}</td><td class="n">${esc(u.psig||'—')}</td><td class="n">${f1(o.sct)}</td><td class="n">${f1(o.sc)}</td><td class="n">${esc(u.ewt||'—')}</td><td class="n">${esc(u.lwt||'—')}</td><td class="n">${f1(o.dt)}</td><td class="n"><b>${o.gpm==null?'—':(o.floor?'≥':'')+o.gpm.toFixed(1)}</b></td><td class="n">${f1(o.app)}</td><td class="n">${o.ua==null?'—':Math.round(o.ua).toLocaleString()}</td><td class="n">${o.pctRla==null?'—':o.pctRla.toFixed(0)+'%'}</td><td class="fd">${o.worst!=='n'?icon(o.worst)+' ':''}${esc(findTxt(o)||'Nothing flagged')}${o.comp.k==='Outside limits'?`<div class="small">Compressor outside limits</div>`:''}</td>${acts(u)}`;
  $('ovb').innerHTML=rows.length?rows.map(({u,o})=>{const k=uidOf(u),all=(byU.get(k)||[]).slice().sort((a,b)=>(b.t||0)-(a.t||0)),n=all.length,open=!showAll&&openH.has(k);
-  let h=`<tr${sel.has(u.id)?' class="on"':''}><td class="ck"><input type="checkbox" data-sel="${esc(u.id)}"${sel.has(u.id)?' checked':''} aria-label="Chart ${esc(u.unit)}"></td><td><b>${esc(u.unit)}</b><div class="small mut">${esc(u.ref)}${!showAll&&n>1?` · <button type="button" class="lnk small" data-h="${esc(k)}">${open?'Hide':'Show'} ${n} tests</button>`:''}</div></td>${cells(u,o)}</tr>`;
-  if(open)h+=all.slice(1).map(t=>`<tr class="hist${sel.has(t.id)?' on':''}"><td class="ck"><input type="checkbox" data-sel="${esc(t.id)}"${sel.has(t.id)?' checked':''} aria-label="Chart ${esc(t.unit)} ${esc(fdt(t.t))}"></td><td class="mut">earlier</td>${cells(t,calc(t))}</tr>`).join('');
-  return h}).join(''):'<tr><td colspan="19" class="mut">No saved tests match.</td></tr>';
+  let h=`<tr${sel.has(k)?' class="on"':''}><td class="ck"><input type="checkbox" data-sel="${esc(k)}"${sel.has(k)?' checked':''} aria-label="Chart ${esc(u.unit)}"></td><td><b>${esc(u.unit)}</b><div class="small mut">${esc(u.ref)}${!showAll&&n>1?` · <button type="button" class="lnk small" data-h="${esc(k)}">${open?'Hide':'Show'} ${n} tests</button>`:''}</div></td>${cells(u,o)}</tr>`;
+  if(open)h+=all.filter(t=>t.id!==u.id).map(t=>`<tr class="hist"><td class="ck"></td><td class="mut">earlier</td>${cells(t,calc(t))}</tr>`).join('');
+  return h}).join(''):'<tr><td colspan="15" class="mut">No saved tests match.</td></tr>';
+ {const hd=[...document.querySelectorAll('.ovt thead th')].map(th=>th.textContent.trim());for(const tr of $('ovb').children)[...tr.children].forEach((td,i)=>{if(hd[i]&&!td.classList.contains('ck'))td.dataset.l=hd[i]})}
  drawMap()}
 
 // resolve a CSS colour variable to plain rgb for SVG attributes (light-dark() and var() aren't safe there on every phone)
@@ -1269,7 +1289,7 @@ function drawMap(){
  const marks=pts.map(p=>({p,cx:x(p.o.dt),cy:y(p.o.app),r:5+Math.sqrt((p.o.gpm||0)/gmax)*(narrow?9:13)}));
  const zw=narrow?100:115,boxes=marks.map(m=>({x0:m.cx-m.r,y0:m.cy-m.r,x1:m.cx+m.r,y1:m.cy+m.r})),hit=(b)=>boxes.some(o=>b.x0<o.x1&&b.x1>o.x0&&b.y0<o.y1&&b.y1>o.y0);
  let lab='';
- for(const m of marks){const {p,cx,cy,r}=m;g+=`<g><title>${esc(p.u.unit)}: ${esc(statusWord[p.o.wworst])}, ${p.o.gpm==null?'no flow':p.o.gpm.toFixed(2)+' gpm'}, rise ${p.o.dt.toFixed(1)} °F, approach ${p.o.app.toFixed(1)} °F</title>${shapeSvg(p.o.wworst,cx,cy,r,col[p.o.wworst],c('--bg'))}</g>`}
+ for(const m of marks){const {p,cx,cy,r}=m;g+=`<g><title>${esc(p.u.unit)}: ${esc(statusWord[p.o.worst])}, ${p.o.gpm==null?'no flow':p.o.gpm.toFixed(2)+' gpm'}, rise ${p.o.dt.toFixed(1)} °F, approach ${p.o.app.toFixed(1)} °F</title>${shapeSvg(p.o.worst,cx,cy,r,col[p.o.worst],c('--bg'))}</g>`}
  for(const m of [...marks].sort((a,b)=>a.cy-b.cy)){const {p,cx,cy,r}=m,mx=narrow?14:24,nm0=p.u.unit||'',nm1=nm0.length>mx?nm0.slice(0,Math.ceil(mx/2)-1)+'…'+nm0.slice(-Math.floor(mx/2)):nm0,name=p.dup?nm1+' · '+new Date(p.u.t).toLocaleDateString([],{month:'numeric',day:'numeric'}):nm1,w=name.length*6.6+4,h=15;
   const cand=[[cx+r+4,cy+4,'start'],[cx-r-4,cy+4,'end'],[cx,cy-r-6,'middle'],[cx,cy+r+15,'middle'],[cx+r+4,cy-r-2,'start'],[cx+r+4,cy+r+12,'start'],[cx-r-4,cy-r-2,'end'],[cx-r-4,cy+r+12,'end']];
   const box=([tx,ty,a])=>{const x0=a==='start'?tx:a==='end'?tx-w:tx-w/2;return {x0,y0:ty-12,x1:x0+w,y1:ty-12+h}};
@@ -1407,7 +1427,7 @@ function lastHints(){syncPick('unit');const v=$('unit').value.trim(),k=v?slug(v)
  $('lastHint').textContent=prev?`${prev.unit} has ${tests.filter(t=>uidOf(t)===k).length} saved reading${tests.filter(t=>uidOf(t)===k).length>1?'s':''}. Last: ${fdt(prev.t)}. Grey hints show last time's values.`:'';
  if(prev&&!editing&&!$('ref').dataset.touched)$('ref').value=prev.ref||$('ref').value
  // fixed per system: carry forward from the latest test that has them
- if(k&&!editing)for(const f of ['rla','compModel','sysSct','sysApp','sysSrc']){const el=$(f);if(el.value.trim()&&!el.dataset.auto)continue;const src=tests.filter(t=>uidOf(t)===k&&t[f]!=null&&String(t[f]).trim()!=='').sort((a,b)=>(b.t||0)-(a.t||0))[0];el.value=src?src[f]:'';el.dataset.auto=src?'1':''}}
+ if(k&&!editing)for(const f of ['rla','compModel','sysSct','sysApp','sysSrc']){const el=$(f);if(el.value.trim()&&!el.dataset.auto&&el.dataset.for===k)continue;const src=tests.filter(t=>uidOf(t)===k&&t[f]!=null&&String(t[f]).trim()!=='').sort((a,b)=>(b.t||0)-(a.t||0))[0];el.value=src?src[f]:'';el.dataset.auto=src?'1':'';el.dataset.for=k}}
 
 let cfgT=null;function cfgChanged(){cfg={well:$('well').value,v2:true};renderAll();
  clearTimeout(cfgT);cfgT=setTimeout(async()=>{local('cwc-cfg',cfg);if(db&&canWrite){try{await db.doc('config/loop').set(cfg)}catch(e){}}},900)}
@@ -1510,7 +1530,7 @@ $('rOut').addEventListener('input',e=>{const q=e.target;if(!q.dataset||!q.datase
 $('rOut').addEventListener('toggle',e=>{const d=e.target;if(!d.classList||!d.classList.contains('rsec'))return;openSec[d.dataset.k]=d.open;local('cwc-opensec',openSec);if(d.open&&d.dataset.k==='hist')drawHist()},true);
 addEventListener('beforeprint',()=>document.querySelectorAll('#rOut .rsec').forEach(d=>d.open=true));
 $('rPdf').addEventListener('click',exportPdf);$('rCsv').addEventListener('click',exportCsv);
-$('unit').addEventListener('input',lastHints);['rla','compModel','sysSct','sysApp','sysSrc'].forEach(k=>$(k).addEventListener('input',()=>{$(k).dataset.auto=''}));['airNotes','condLb','condOz','condMin'].forEach(k=>$(k).addEventListener('input',airOptSync));$('ref').addEventListener('change',()=>{$('ref').dataset.touched=1});
+$('unit').addEventListener('input',lastHints);['rla','compModel','sysSct','sysApp','sysSrc'].forEach(k=>$(k).addEventListener('input',()=>{$(k).dataset.auto='';const v=$('unit').value.trim();$(k).dataset.for=v?slug(v):''}));['airNotes','condLb','condOz','condMin'].forEach(k=>$(k).addEventListener('input',airOptSync));$('ref').addEventListener('change',()=>{$('ref').dataset.touched=1});
 $('tSys').addEventListener('change',()=>{tCur=$('tSys').value;local('cwc-tsys',tCur);renderTrends()});
 $('tAdd').addEventListener('click',()=>{const arr=sysTests(tCur);if(!arr.length)return;const last=arr[arr.length-1];clearForm();$('unit').value=last.unit;$('ref').value=last.ref||$('ref').value;lastHints();location.hash='#log';setTimeout(()=>{$('when').scrollIntoView({block:'center'})},50)});
 $('tBody').addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.met;if(!k)return;tMetrics=e.target.checked?[...new Set(tMetrics.concat(k))]:tMetrics.filter(x=>x!==k);local('cwc-tmet',tMetrics);renderTrends()});
@@ -1535,11 +1555,11 @@ $('mbNew').addEventListener('click',()=>{const k=$('ref').value;clearForm();$('r
 $('mbMove').addEventListener('click',()=>{moveMode=true;setSaveLabel();$('unitPick').focus()});
 document.querySelectorAll('[data-show]').forEach(b=>b.addEventListener('click',()=>{showAll=b.dataset.show==='all';document.querySelectorAll('[data-show]').forEach(x=>x.classList.toggle('on',x===b));renderOverview()}));
 ['oSort','oFilt'].forEach(k=>$(k).addEventListener('change',renderOverview));$('oFind').addEventListener('input',renderOverview);
-const saveSel=()=>local('cwc-sel',[...sel]);
+const saveSel=()=>local('cwc-selsys',[...sel]);
 let delAsk=null;
 function delTests(ids){
  for(const id of ids){const synced=docsCache.some(x=>x.id===id)||sbRows.some(x=>x.id===id);
-  tomb.add(id);delete outbox[id];if(synced&&!dels.includes(id))dels.push(id);sbQueue(id,'del');sel.delete(id);if(editing===id){editing=null;setSaveLabel()}}
+  tomb.add(id);delete outbox[id];if(synced&&!dels.includes(id))dels.push(id);sbQueue(id,'del');if(editing===id){editing=null;setSaveLabel()}}
  local('cwc-tomb',[...tomb]);saveOut();saveSel();merge();renderAll();flush();flushSb()}
 $('ovb').addEventListener('change',e=>{const id=e.target.dataset&&e.target.dataset.sel;if(!id)return;e.target.checked?sel.add(id):sel.delete(id);saveSel();renderOverview()});
 $('selAll').addEventListener('change',e=>{const ids=[...document.querySelectorAll('#ovb [data-sel]')].map(x=>x.dataset.sel);ids.forEach(id=>e.target.checked?sel.add(id):sel.delete(id));saveSel();renderOverview()});
