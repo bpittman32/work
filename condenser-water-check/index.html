@@ -154,7 +154,7 @@ details.opt[open]>summary::before{content:"−"}
  <fieldset><legend>System targets<button type="button" class="i" data-tip="systgt" aria-label="What is this?">i</button></legend>
   <p class="small mut" style="margin:0 0 8px">Kept with this system only. Leave blank until you have them from the condenser rating or a known-good test. While blank, the app makes no target-based calls for this system.</p>
   <div class="row row3"><label>Target SCT, °F<input id="sysSct" type="number" inputmode="decimal" step="any" placeholder="Not set"></label>
-  <label>Healthy approach, °F<input id="sysApp" type="number" inputmode="decimal" step="any" placeholder="Not set"></label>
+  <label>Target approach, °F<input id="sysApp" type="number" inputmode="decimal" step="any" placeholder="Not set"></label>
   <label>Where they came from<input id="sysSrc" type="text" autocomplete="off" placeholder="e.g. condenser rating"></label></div>
  </fieldset>
  <fieldset><legend>Valve check</legend>
@@ -265,7 +265,7 @@ td button{min-height:36px;padding:4px 10px;font-size:13px}
 </details>
 <div class="ctl">
  <div class="seg" role="group" aria-label="Which tests"><button type="button" data-show="latest" class="on">Latest per system</button><button type="button" data-show="all">Every test</button></div>
- <label>Sort by<select id="oSort"><option value="gpm">Flow, highest first</option><option value="save">Could save</option><option value="dt">Water rise, lowest first</option><option value="app">Approach, highest first</option><option value="t">Newest first</option><option value="unit">System name</option></select></label>
+ <label>Sort by<select id="oSort"><option value="gpm">Flow, highest first</option><option value="save">Flow above target (systems with targets)</option><option value="dt">Water rise, lowest first</option><option value="app">Approach, highest first</option><option value="t">Newest first</option><option value="unit">System name</option></select></label>
  <label>Show<select id="oFilt"><option value="">All systems</option><option value="r">Problem against targets</option><option value="a">Watch against targets</option><option value="ok">Within targets</option><option value="ck">Has a check outside a limit or observed</option><option value="cs">Compressor outside limits</option><option value="nt">No targets set</option></select></label>
  <label>Find system<input id="oFind" type="search" placeholder="Name"></label>
 </div>
@@ -394,7 +394,7 @@ td button{min-height:36px;padding:4px 10px;font-size:13px}
    <label>Coldest coil without icing, °F<button type="button" class="i" data-tip="cice" aria-label="What is this?">i</button><input id="cIce" type="number" inputmode="decimal" step="any" value="30"></label>
    <label>Hot gas regulator, psig<button type="button" class="i" data-tip="chg" aria-label="What is this?">i</button><input id="cHg" type="number" inputmode="decimal" step="any" placeholder="Its setting"></label>
    <label>Quench target superheat, °F<button type="button" class="i" data-tip="cqsh" aria-label="What is this?">i</button><input id="cQsh" type="number" inputmode="decimal" step="any" placeholder="Its setting"></label>
-   <label>Subcooling target, °F<button type="button" class="i" data-tip="csct" aria-label="What is this?">i</button><input id="cSct" type="number" inputmode="decimal" step="any" placeholder="Auto by room"></label></div>
+   <label>Subcooling target, °F<button type="button" class="i" data-tip="csct" aria-label="What is this?">i</button><input id="cSct" type="number" inputmode="decimal" step="any" placeholder="Optional"></label></div>
    </details>
   </fieldset>
  </div>
@@ -510,19 +510,13 @@ td button{min-height:36px;padding:4px 10px;font-size:13px}
 <li>Water temps: clamp-on probes on bare copper at the barrel's inlet and outlet, wrapped with a bit of insulation. Read them at the same time.</li>
 <li>Flow: read the flow meter once the reading settles. The Penn valve modulates, so watch it for a minute and log the average. A bucket test at the drain (5 gal in 60 s is 5 gpm) is a backup if a meter won't fit.</li>
 <li>Head pressure at the discharge or receiver port. For R-407C the app shows both bubble and dew temps and uses the midpoint as SCT.</li>
-<li>Off-cycle check: kill the compressor and watch the drain for a few minutes. A Penn valve should close once head pressure falls below its opening point. Water still running means a valve that's set too low, dirty or worn.</li>
+<li>Off-cycle check: kill the compressor and watch the drain for a few minutes. A Penn valve closes once head pressure falls below its opening point. Record whether water is still running.</li>
 </ul></details>
-<details><summary>Test conditions from −5 °F to 120 °F air</summary><ul>
-<li>Water use follows the load, so the same system can be fine at −5 °F and short of water at 120 °F. Log the air inlet temp with every reading, and compare tests at similar air temperatures on the Trends tab.</li>
-<li>To be sure a system can do its job, check it at the hottest condition you can run, or use the valve headroom test: hold the Penn valve fully open and read the flow meter. With 2× or more what it uses now, it has room for heavier loads. Under about 1.3×, it will run out of water when the load goes up.</li>
-<li>At the cold end, suction pressure drops and compression ratio climbs. Discharge temperature rises and the liquid quench does more work, so watch superheat at the compressor and the discharge line there.</li>
-<li>Low water ΔP (supply minus return) on a system that's short of water points to supply pressure or a plugged strainer, not the valve or the barrel.</li>
-</ul></details>
-<details><summary>Raising setpoints on these systems</summary><ul>
-<li>Raise the Penn valve range screw in small steps and re-time the flow after it settles.</li>
-<li>TXVs are happy with steady, higher head; low head starves them. The EPRs control evaporator pressure and aren't affected by head pressure.</li>
-<li>Hot gas bypass and liquid quench are suction-side controls, but higher head raises discharge temperature. Watch the discharge line, about 6 in. from the compressor; the app flags it above 225 °F.</li>
-<li>Higher head also raises compressor amps a little. Check you're still inside the compressor's envelope for the refrigerant and suction temp.</li>
+<details><summary>Comparing tests</summary><ul>
+<li>Water use follows the load, so the same system can be fine at −5 °F air and short of water at 120 °F. Log the room air temp with every test and compare tests at similar conditions on the Trends tab.</li>
+<li>Barrel UA (heat to water ÷ log-mean temperature difference) changes much less with load than approach does, so it is the better before-and-after number for a barrel. It still rises somewhat with water flow, so compare it at similar gpm.</li>
+<li>Valve headroom: hold the Penn valve fully open and read the meter. That is the most water the system can get at today's supply pressure.</li>
+<li>Water ΔP is supply minus return pressure across the system. Log it with each test so a supply-side change shows up next to the refrigerant readings.</li>
 </ul></details>
 </div></section>
 
@@ -542,55 +536,55 @@ const FIELDS0=['sysSct','sysApp','sysSrc','unit','ref','when','psig','evP','evOu
 
 const FIELDS=FIELDS0.filter(k=>document.getElementById(k));
 const TIPS={
-msave:'Total of each system\'s "could save": how much its flow would drop if its valve were raised to hold the target SCT.',
+msave:'Total of each system\'s flow at its own targets subtracted from today\'s flow. Only systems with targets entered count.',
 well:'What the well can deliver to the whole loop, from a main meter, the pump rating or a pump test. Only used for the bar at the top. Leave blank if unknown.',
-systgt:'Each system\'s own target condensing temperature and the approach a healthy barrel of that design gives, taken from the condenser rating or from a test when the system was known to be working. They are kept with the system and fill in on its next test. Target-based calls (could save, head below target, barrel fouled, overcharge, low rise) only appear for systems that have both set.',
-tsct:'The condensing temperature these systems are meant to run at, from your own known-good data or the equipment specs. Leave it blank until you have that. While it is blank, the app makes no target-based calls (could save, head below target, barrel fouled, overcharge, low rise) and shows only measurements.',
-tapp:'How close a healthy barrel gets its leaving water to SCT, from the condenser\'s rating or a known-good test. Leave it blank until you have that.',
-rise:'Water out minus water in. On well water, 25–35 °F is good. Under 15 °F, the valve passes more water than the load needs.',
-app:'SCT minus water out. A clean barrel gets within 8–10 °F. A big approach with a small rise means too much water; with a decent rise it points to scale.',
-thr:'Heat the water carries away: 500 × gpm × ΔT. It must be more than the compressor heat.',
-wdp:'Supply minus return water pressure. Under about 5 psi on a system that\'s short of water points to supply pressure or a plugged strainer.',
-full:'Hold the Penn valve fully open (manual flush) and read the meter: the most water this system can get. 2× today\'s flow or more leaves room for hotter test conditions; under 1.3× it will run short.',
-tflow:'Flow this system would need with the valve raised until SCT reaches your target, and water leaving at target minus good approach. Same heat load assumed.',
-save:'Today\'s flow minus the flow at target.',
+systgt:'This system\'s own target condensing temperature and approach, from the condenser rating or a test when the system was known to be working. Kept with the system and filled in on its next test. Only systems with both entered get good, watch or problem calls on the water side; without them the app shows measurements only.',
+tsct:'This system\'s target condensing temperature, from the condenser rating or a known-good test. Leave it blank until you have that.',
+tapp:'The approach (SCT minus water out) this barrel gives at its rated or known-good condition. Leave it blank until you have that.',
+rise:'Water out minus water in.',
+app:'SCT minus water out: how close the leaving water gets to the condensing temperature. What it should be depends on the barrel design and flow, so it is only judged against this system\'s own target.',
+thr:'Heat the water carries away: 500 × gpm × water rise. It can\'t be less than the compressor\'s own heat; if it is, a reading is off.',
+wdp:'Supply minus return water pressure across the system.',
+full:'Flow with the Penn valve held fully open (manual flush): the most water this system can get at today\'s supply pressure.',
+tflow:'Flow this system would need at its own target SCT and approach, with the same heat load. Needs targets entered.',
+save:'Today\'s flow minus the flow at this system\'s own targets.',
 sct:'Saturated condensing temperature: head pressure converted on the PT chart. For R-407C, the midpoint of bubble and dew.',
 glide:'R-407C condenses over a range. Bubble is where it\'s all liquid, dew where it starts to condense.',
-sc:'Bubble-point temperature at the liquid pressure (or the discharge pressure if no liquid pressure is entered), minus the liquid line temp. Discharge pressure reads a few psi high, so subcooling from it runs a degree or two high. Over about 15 °F with a large approach suggests overcharge backing liquid up in the barrel.',
+sc:'Bubble-point temperature at the liquid pressure (or the discharge pressure if no liquid pressure is entered), minus the liquid line temp. Taken from discharge pressure it reads a degree or two high, since discharge pressure is a few psi above the barrel outlet.',
 liqp:'Optional. Pressure at the barrel outlet or king valve, if you have a gauge on it. When entered, subcooling uses it; when blank, subcooling uses the discharge pressure.',
-hsdrop:'Pressure drop from the compressor discharge to the liquid line: discharge line plus barrel. Usually a few psi; a big drop points to a restriction.',
+hsdrop:'Pressure drop from the compressor discharge to the liquid line: discharge line plus barrel.',
 sst:'Suction pressure at the compressor converted to saturation temperature (dew point).',
-sh:'Suction line temp minus suction SST. Under 8 °F risks liquid floodback; over 50 °F drives discharge temperature up. The liquid quench controls it.',
+sh:'Suction line temp minus saturation at suction pressure. Under 8 °F is flagged (general practice: floodback risk). On these systems the liquid quench sets it.',
 cr:'Absolute discharge pressure over absolute suction pressure. It climbs at cold test conditions.',
-nc:'Non-condensables test. Compressor off 20–30 min (flush the valve to speed it up) until the barrel settles, then read head pressure and the liquid temp at the barrel outlet. More than about 10 psi above saturation points to air or nitrogen.',
+nc:'Non-condensables test. Compressor off until the barrel settles (flushing the valve speeds it up), then read head pressure and the liquid temp at the barrel outlet. The app shows how far the pressure sits above saturation at that temp, and flags more than about 10 psi (general practice). Gauge accuracy and an unsettled barrel both move this number.',
 est:'Evaporator pressure converted to saturation temperature. Optional.',
-td:'Room air in minus evaporator temp. With the EPR holding the evap pressure, a warm room gives a big TD: the coil is pulling at full capacity. If the evap pressure is below the EPR setting, a big TD points to ice, dirt or a fan problem. Under about 4 °F is a light load.',
+td:'Room air in minus evaporator saturation temperature.',
 adp:'Dew point of the air entering the coil. If the coil is colder than this, it\'s pulling moisture.',
 amps:'Average of the three phase readings.',
-imb:'Largest difference from the average, as a percent of it. Over 10% needs checking.',
-rla:'Average amps as a percent of nameplate RLA. Over 100% marks the compressor as suspect.',
+imb:'Largest difference from the average, as a percent of it. Over 10% is flagged (general practice).',
+rla:'Average amps as a percent of the nameplate RLA you entered. Over 100% is flagged.',
 cheat:'Volts × amps × 1.732 (3-phase) × 0.85 power factor, converted to BTU/h.',
 share:'Compressor heat as a share of the heat in the water. The rest is evaporator load. A high share is normal with hot gas bypass on a light load.',
 comp:'Measured against its nameplate RLA (as entered), the Copeland 225 °F discharge line guideline and a 10% phase imbalance (general practice). The condenser takes the evaporator load plus the compressor\'s electrical input, so a compressor can\'t put more heat in the water than the power it draws; its share of the water heat is shown. With hot gas bypass the compressor stays fully loaded, so its share is high on light loads by design.',
-leak:'Kill the compressor and watch the flow for 2–3 minutes. A Penn valve should close once head pressure drops.',
+leak:'Kill the compressor and watch the flow for 2–3 minutes. Yes means water kept flowing with the compressor off.',
 estm:'No flow reading: flow = (evaporator load + compressor heat) ÷ (500 × ΔT). Leave the load blank and you get the least the flow could be.',
-fbar:'Each system\'s measured flow. Colour shows only the water-side call (grey: no target set, so no call). Where a system has targets, the faded part is what it could save at its own target.',
-cmp:'Every reading side by side; scroll sideways on a phone. Tick rows to put just those on the charts below, including earlier tests of the same system (tap "Show n tests" under a system). The box in the header ticks every listed row.',
+fbar:'Each system\'s measured flow. Colour shows only calls against a system\'s own targets; a grey ring means no targets set, so no call. Where a system has targets, the faded part is the flow it would not need at those targets.',
+cmp:'The latest readings for each system, as one card per system. Tick systems to put just those on the charts below. Tap "Show n tests" to see a system\'s earlier tests.',
 when:'Leave blank to use the time you press Save. Fill it in when you enter readings later from paper, so they sort on the right day.',
 tnet:'Each reading at the baseline visit, at the latest visit, and the difference. The baseline is the first reading unless you set another one below.',
 tcharts:'One small chart per reading, so each keeps its own scale. The dashed line is the baseline. Hollow dots are flow estimated from the water rise on visits without a flow reading, assuming the same heat load as the baseline.',
 cond:'Optional. Weigh what drains off the coil over a timed period. The app turns it into lb per hour and latent load: about 1,060 BTU per lb of water, or about 1,204 per lb if it came off as frost melted at defrost. That needs no airflow measurement.',
 latent:'Condensate rate × heat per lb (1,060 BTU/lb as water, 1,204 as frost). The moisture-removal part of the evaporator load.',
-ua:'How much heat the barrel moves per °F between refrigerant and water: heat to water ÷ log-mean temperature difference (SCT against water in and out). It stays about the same as load and flow change, and only moves when the barrel itself changes (fouling, oil, non-condensables, liquid covering tubes), so it is the number to compare before and after a fix. Pass count doesn\'t change how it is worked out.',
+ua:'How much heat the barrel moves per °F between refrigerant and water: heat to water ÷ log-mean temperature difference (SCT against water in and out). It changes much less with load than approach does, so it is the better before-and-after number for a barrel. It rises somewhat with water flow (faster water picks up heat better), so compare it at similar gpm. Fouling, oil, non-condensables and liquid backing up over the tubes all lower it.',
 evload:'Heat to water minus compressor heat: the evaporator load the condenser is rejecting. Needs a measured flow plus volts, amps and phase.',
 latshare:'Latent load as a share of the evaporator load from the water side. The rest is sensible (air cooling). If it comes out over 100%, a reading is off.',
-ctd:'How much colder than the room air the coil must run to pull heat out of it. 10–20 °F is typical; 15 °F is the default.',
-cice:'The coldest you want the coil in a warm room. About 30 °F keeps it right around freezing for full capacity without icing up (70 psig on R-404A).',
+ctd:'How much colder than the room air the coil runs, used only for the EPR setting estimate. 15 °F is a starting value; change it to what you see on these coils.',
+cice:'The coldest you want the coil in a warm room, used only for the EPR setting estimate. 30 °F is a starting value (70 psig on R-404A).',
 chg:'The hot gas bypass regulator holds a minimum suction pressure by bleeding discharge gas into the suction. The coil can\'t run below that pressure, so for cold rooms it must sit a few psi under the EPR setting. Enter its setting and the app checks it against this room.',
-csct:'Optional. The subcooling you want at this room condition; the check then accepts 3 °F either side. Leave blank to use 5–10 °F at the warm end and 8–15 °F at moderate conditions. The cold end is never judged.',
+csct:'Optional. This system\'s subcooling target at this condition. With it, the check calls subcooling within, above or below the target ±3 °F. Without it, subcooling is shown as measured with no call.',
 cqsh:'The liquid quench injects liquid to hold the compressor suction superheat at its setting, so that superheat shows whether the quench is working, not whether the charge is right. Enter its setting to judge the reading against it.',
-kchk:'Live charge check for the system in front of you. Subcooling is judged against a target for the room condition at the top: 5–10 °F at the warm end, 8–15 °F at moderate conditions, none at the cold end where a correct charge runs high. TXV superheat tells an overcharge apart from a restriction or a TXV problem. Compressor superheat is set by the liquid quench, so it checks the quench, not the charge.',
-kevout:'Temperature of the suction line right at the evaporator outlet, at the TXV bulb. With the evap pressure it gives TXV superheat: about 6–12 °F is normal.',
+kchk:'Live readings for the system in front of you. Subcooling is called only against the target you enter under Settings. TXV and compressor superheat are flagged outside general-practice ranges (4–15 °F and under 8 °F). The discharge line is flagged over 225 °F (Copeland).',
+kevout:'Temperature of the suction line right at the evaporator outlet, at the TXV bulb. With the evap pressure it gives TXV superheat.',
 klog:'Each saved step is a dated reading for the system, with the charge removed or added. The log keeps a running total, and Trends can chart it against subcooling, head pressure and flow. The nameplate charge is optional; with it the log shows about how much is in the system now.',
 map:'Each dot is one test: water rise across, approach up. Dot size is flow. Shape and colour show only the water-side call, which needs that system\'s targets; grey means no target is set, so no call is made. The axes scale to your data.'};
 const IB=k=>`<button type="button" class="i" data-tip="${k}" aria-label="What is this?">i</button>`;
@@ -689,9 +683,9 @@ function readForm(){const d={method};for(const k of FIELDS)d[k]=$(k).value;retur
 function renderOut(){
  const d=readForm(),o=calc(d);
  $('oG').innerHTML=(o.gpm==null?'—':(o.floor?'≥ ':'')+o.gpm.toFixed(2))+' <small>gpm</small>';
- const G=[['Water',[['Water rise ΔT',o.dt,v=>f1(v)+' °F','rise'],['Approach',o.app,v=>f1(v)+' °F','app'],['Heat to water',o.thr,v=>f0(v)+' BTU/h','thr'],['Barrel UA',o.ua,v=>f0(v)+' BTU/h per °F','ua'],['Water ΔP',o.wdp,v=>f1(v)+' psi','wdp'],['Valve full open',o.fullGpm,v=>v.toFixed(2)+' gpm'+(o.hr?' ('+o.hr.toFixed(1)+'×)':''),'full'],[o.fouled?'Flow at target, cleaned':'Flow at target',o.newGpm,v=>v.toFixed(2)+' gpm','tflow'],[o.fouled?'Could save, cleaned':'Could save',o.save,v=>v.toFixed(2)+' gpm','save']]],
+ const G=[['Water',[['Water rise ΔT',o.dt,v=>f1(v)+' °F','rise'],['Approach',o.app,v=>f1(v)+' °F','app'],['Heat to water',o.thr,v=>f0(v)+' BTU/h','thr'],['Barrel UA',o.ua,v=>f0(v)+' BTU/h per °F','ua'],['Water ΔP',o.wdp,v=>f1(v)+' psi','wdp'],['Valve full open',o.fullGpm,v=>v.toFixed(2)+' gpm'+(o.hr?' ('+o.hr.toFixed(1)+'×)':''),'full'],[o.fouled?'Flow at target, cleaned':'Flow at target',o.newGpm,v=>v.toFixed(2)+' gpm','tflow'],['Flow above target',o.save,v=>v.toFixed(2)+' gpm','save']]],
   ['Refrigerant',[['SCT',o.sct,v=>f1(v)+' °F','sct'],['Bubble / dew',d.ref==='R-407C'&&o.bub!=null?o.bub:null,()=>f0(o.bub)+' / '+f0(o.dew)+' °F','glide'],[o.scFrom==='liquid'?'Subcooling (liquid pressure)':'Subcooling (discharge pressure)',o.sc,v=>f1(v)+' °F','sc'],['Discharge − liquid pressure',o.hsDrop,v=>f1(v)+' psi','hsdrop'],['Suction SST',o.sst,v=>f1(v)+' °F','sst'],['Superheat',o.sh,v=>f1(v)+' °F','sh'],['Compression ratio',o.cr,v=>v.toFixed(1),'cr'],['Standing vs sat.',o.nc,v=>(v>=0?'+':'')+f1(v)+' psi','nc']]],
-  ['Evaporator',[['Condensate',o.condLbh,v=>v.toFixed(2)+' lb/h','cond'],['Latent load',o.latent,v=>f0(v)+' BTU/h','latent'],['Evap load from water side',o.evLoad,v=>f0(v)+' BTU/h','evload'],['Latent share',o.latShare,v=>v.toFixed(0)+'%','latshare'],['Evap temp',o.est,v=>f1(v)+' °F','est'],['Coil TD',o.td,v=>f1(v)+' °F','td'],['Air dew point',o.adp,v=>f1(v)+' °F'+(o.est!=null?(o.est<v?(o.est<32?', frosting':', coil wet'):', coil dry'):''),'adp']]],
+  ['Evaporator',[['Condensate',o.condLbh,v=>v.toFixed(2)+' lb/h','cond'],['Latent load',o.latent,v=>f0(v)+' BTU/h','latent'],['Evap load from water side',o.evLoad,v=>f0(v)+' BTU/h','evload'],['Latent share',o.latShare,v=>v.toFixed(0)+'%','latshare'],['Evap temp',o.est,v=>f1(v)+' °F','est'],['Coil TD',o.td,v=>f1(v)+' °F','td'],['Air dew point',o.adp,v=>f1(v)+' °F'+(o.est!=null?(o.est<v?(o.est<32?', evap temp below it and below 32 °F':', evap temp below it'):', evap temp above it'):''),'adp']]],
   ['Compressor',[['Average amps',o.amps,v=>f1(v)+' A','amps'],['Phase imbalance',o.imb,v=>v.toFixed(1)+'%','imb'],['Amps vs RLA',o.pctRla,v=>v.toFixed(0)+'%','rla'],['Compressor heat',o.compBtu,v=>f0(v)+' BTU/h','cheat'],['Share of water heat',o.share,v=>v.toFixed(0)+'%','share']]]];
  const html=G.map(([h,rows])=>{const r=rows.filter(x=>x[1]!=null);return r.length?`<div class="grp"><h3>${h}</h3><div class="rd">${r.map(([k,v,fm,t])=>`<div><span>${esc(k)}${t?IB(t):''}</span><b>${esc(fm(v))}</b></div>`).join('')}</div></div>`:''}).join('');
  $('oRd').innerHTML=html||'<p class="mut small" style="margin:12px 0">Enter head pressure, water temps and flow to see results.</p>';
@@ -818,7 +812,7 @@ function chartBody(key,S){const rows=pickRows(key,S);
  if(key==='sum'){const it=rows.filter(r=>r.o.gpm).sort((a,b)=>b.o.gpm-a.o.gpm).map(r=>{const need=r.o.save!=null?r.o.gpm-r.o.save:r.o.gpm;return {name:r.u.unit,k:r.o.worst,v:need,v2:r.o.gpm-need,label:n1(r.o.gpm)+' gpm'}});
   return barRows(it,Math.max(1,...it.map(i=>i.v+i.v2)))+(it.length&&hasTgt()?'<p class="small mut">Solid: flow needed at the target SCT. Striped: what could be saved.</p>':'')}
  if(key==='act'){const it=rows.filter(r=>r.o.save>0.005).sort((a,b)=>b.o.save-a.o.save).map(r=>({name:r.u.unit,k:r.o.worst,v:r.o.save,v2:0,label:n2(r.o.save)+' gpm'}));
-  return it.length?barRows(it,Math.max(...it.map(i=>i.v))):(hasTgt()?'<p class="none">None of the selected systems could save water at the target SCT.</p>':'<p class="none">No target SCT set, so no savings are estimated.</p>')}
+  return it.length?barRows(it,Math.max(...it.map(i=>i.v))):(hasTgt()?'<p class="none">None of the selected systems run more water than their own targets need.</p>':'<p class="none">No target SCT set, so no savings are estimated.</p>')}
  if(key==='find'){const g=new Map();for(const r of rows)for(const f of r.o.flags)if('raxo'.includes(f[0])){const e=g.get(f[1])||{k:f[0],n:0};e.n++;g.set(f[1],e)}
   const it=[...g.entries()].sort((a,b)=>SEV[a[1].k]-SEV[b[1].k]||b[1].n-a[1].n).map(([name,e])=>({name,k:e.k,v:e.n,v2:0,label:e.n+(e.n===1?' system':' systems')}));
   return it.length?barRows(it,Math.max(1,rows.length)):'<p class="none">Nothing flagged for the selected systems.</p>'}
@@ -944,7 +938,7 @@ function detailRows(u){const out=[];for(const [l,k,un] of DETAIL_IN){let v;
  if(u.evap)out.push(['Evaporator load entered',u.evap+' BTU/h']);
  if(u.condLb||u.condOz)out.push(['Condensate',`${u.condLb||0} lb ${u.condOz||0} oz over ${u.condMin||'—'} min (${u.condType==='frost'?'frost':'water'})`]);
  return out}
-function calcRows(o){const R=[['SCT',o.sct,'°F',1],['Subcooling',o.sc,'°F',1],['Superheat at compressor',o.sh,'°F',1],['TXV superheat',o.evsh,'°F',1],['Compression ratio',o.cr,'',1],['Water rise',o.dt,'°F',1],['Approach',o.app,'°F',1],['Flow used',o.gpm,'gpm',2],['Heat to water',o.thr,'BTU/h',0],['Barrel UA',o.ua,'BTU/h per °F',0],['Water ΔP',o.wdp,'psi',1],['Valve headroom',o.hr,'×',1],['Flow at target SCT',o.newGpm,'gpm',2],['Could save',o.save,'gpm',2],['Evap temp',o.est,'°F',1],['Coil TD',o.td,'°F',1],['Air dew point',o.adp,'°F',1],['Average amps',o.amps,'A',1],['Phase imbalance',o.imb,'%',1],['% of RLA',o.pctRla,'%',0],['Compressor heat',o.compBtu,'BTU/h',0],['Share of water heat',o.share,'%',0],['Condensate',o.condLbh,'lb/h',2],['Latent load',o.latent,'BTU/h',0],['Standing vs saturation',o.nc,'psi',1]];
+function calcRows(o){const R=[['SCT',o.sct,'°F',1],['Subcooling',o.sc,'°F',1],['Superheat at compressor',o.sh,'°F',1],['TXV superheat',o.evsh,'°F',1],['Compression ratio',o.cr,'',1],['Water rise',o.dt,'°F',1],['Approach',o.app,'°F',1],['Flow used',o.gpm,'gpm',2],['Heat to water',o.thr,'BTU/h',0],['Barrel UA',o.ua,'BTU/h per °F',0],['Water ΔP',o.wdp,'psi',1],['Valve headroom',o.hr,'×',1],['Flow at target SCT',o.newGpm,'gpm',2],['Flow above target',o.save,'gpm',2],['Evap temp',o.est,'°F',1],['Coil TD',o.td,'°F',1],['Air dew point',o.adp,'°F',1],['Average amps',o.amps,'A',1],['Phase imbalance',o.imb,'%',1],['% of RLA',o.pctRla,'%',0],['Compressor heat',o.compBtu,'BTU/h',0],['Share of water heat',o.share,'%',0],['Condensate',o.condLbh,'lb/h',2],['Latent load',o.latent,'BTU/h',0],['Standing vs saturation',o.nc,'psi',1]];
  return R.filter(r=>r[1]!=null).map(([l,v,un,dp])=>[l,(dp===0?Math.round(v).toLocaleString():v.toFixed(dp))+(un?' '+un:'')])}
 function secDetail(S){const rows=S.lat.slice().sort((a,b)=>SEV[a.o.worst]-SEV[b.o.worst]||(a.u.unit||'').localeCompare(b.u.unit||'',undefined,{numeric:true}));
  return {key:'det',h:'System details',p:['The latest readings of each system in this period: every reading entered, every calculated result, and every call or check with what it is based on.'],
@@ -957,8 +951,8 @@ function secDetail(S){const rows=S.lat.slice().sort((a,b)=>SEV[a.o.worst]-SEV[b.
 
 function secMethods(){return {key:'meth',h:'Methods and limits',p:[
  'Saturation temperatures come from CoolProp pressure–temperature tables for R-404A, R-407C, R-134a and R-410A. SCT is the saturation temperature at the discharge pressure (the midpoint of bubble and dew for R-407C). Subcooling is the bubble point at the liquid pressure, or the discharge pressure when no liquid pressure is entered, minus the liquid line temperature. Superheat is the suction line temperature minus the dew point at suction pressure; TXV superheat uses the evap pressure and evap outlet temperature.',
- 'Heat to water = 500 × gpm × water rise. Approach = SCT − water out. Barrel UA = heat to water ÷ log-mean temperature difference between SCT and the water in and out temperatures. Compressor heat = volts × average amps × 1.732 (3-phase) × 0.85 power factor × 3.412 BTU/h per watt.',
- (hasTgt()?`Flow at target assumes the same heat load with the Penn valve raised until SCT reaches that system's own target and water leaves at its target minus its healthy approach, both entered per system from the condenser rating or a known-good test. Gallons a day assume continuous running. On visits without a flow reading, Trends estimates flow from the water rise relative to the baseline, assuming the same heat load.`:'No target SCT is set, so the report makes no target-based calls: no water savings, overcharge, low-rise or fouling findings. Every number shown is a measurement or calculated directly from measurements.'),
+ 'Heat to water = 500 × gpm × water rise. Approach = SCT − water out. Barrel UA = heat to water ÷ log-mean temperature difference between SCT and the water in and out temperatures. Compressor heat = volts × average amps × 1.732 (3-phase) × 0.85 power factor × 3.412 BTU/h per watt. The 0.85 power factor is assumed, not measured, so compressor heat is an estimate within roughly ±10%.',
+ (hasTgt()?`Flow at target assumes the same heat load with the Penn valve raised until SCT reaches that system's own target and water leaves at its target minus its target approach, both entered per system from the condenser rating or a known-good test. Gallons a day assume continuous running. On visits without a flow reading, Trends estimates flow from the water rise relative to the baseline, assuming the same heat load.`:'No system has targets set, so the report makes no calls against targets. Every number shown is a measurement or calculated directly from measurements.'),
  'What the app says comes in four kinds, kept apart. Measured: readings and results calculated directly from them, with no verdict. Observed: what you recorded (a valve passing water) or readings that can\'t all be right (heat to water less than compressor heat). Outside a limit: a measurement past a stated limit, always shown with where the limit comes from: nameplate RLA as entered; the Copeland 225 °F discharge line guideline; and, as general practice, 10 psi standing pressure over saturation, 10% phase current imbalance, 8 °F compressor superheat and 4–15 °F TXV superheat. Against its targets: calls made only for a system with its own target SCT and approach entered, from the condenser rating or a known-good test. Only these get good, watch and problem colours.']}}
 
 // ---- PDF export --------------------------------------------------------------
@@ -1154,30 +1148,29 @@ const kCond=air=>air==null?'unknown':air>=80?'warm':air>=40?'moderate':'cold';
 function kRecord(){const r={ref:$('cRef').value,airT:$('cAir').value,method:'meter'};for(const[id,k]of Object.entries(KF))r[k]=$(id).value;return r}
 function kStatus(){
  const d=kRecord(),o=calc(d),air=num($('cAir').value),cond=kCond(air);
- const own=num($('cSct').value);const scT=own!=null&&cond!=='cold'&&cond!=='unknown'?[own-3,own+3]:cond==='warm'?[5,10]:cond==='moderate'?[8,15]:null;
+ const own=num($('cSct').value);const scT=own!=null?[own-3,own+3]:null;
  const box=(lab,v,unit,cls,txt)=>`<div><div class="kl">${lab}</div><div class="kv ${cls}">${v==null?'—':(Math.abs(v)<0.05?0:v).toFixed(1)+' '+unit}</div><div class="kt ${cls}">${esc(txt)}</div></div>`;
  let scC='na',scTx='Needs discharge (or liquid) pressure and liquid line temp';
- if(o.sc!=null){if(!scT){scC='na';scTx='Cold end: runs high on a correct charge'}else if(o.sc>scT[1]+2){scC='hi';scTx='High for this condition'}else if(o.sc<Math.max(3,scT[0]-2)){scC='lo';scTx='Low for this condition'}else{scC='ok';scTx=`In range (${scT[0]}–${scT[1]} °F)`}}
+ if(o.sc!=null){if(!scT){scC='na';scTx='Measured. No target entered, so no call'}else if(o.sc>scT[1]){scC='hi';scTx=`Above your ${own} °F target (±3)`}else if(o.sc<scT[0]){scC='lo';scTx=`Below your ${own} °F target (±3)`}else{scC='ok';scTx=`Within your ${own} °F target (±3)`}}
  let evC='na',evTx='Needs evap pressure and outlet temp';
- if(o.evsh!=null){if(o.evsh<4){evC='lo';evTx='Low: TXV overfeeding or light load'}else if(o.evsh>15){evC='hi';evTx='High: coil starved'}else{evC='ok';evTx='In range (about 6–12 °F)'}}
+ if(o.evsh!=null){if(o.evsh<4){evC='lo';evTx='Under 4 °F (general practice 4–15 °F)'}else if(o.evsh>15){evC='hi';evTx='Over 15 °F (general practice 4–15 °F)'}else{evC='na';evTx='Within 4–15 °F (general practice)'}}
  let shC='na',shTx='Needs suction pressure and temp';
  const qsh=num($('cQsh').value);
- if(o.sh!=null){if(o.sh<8){shC='lo';shTx='Low: floodback risk, check the quench'}
+ if(o.sh!=null){if(o.sh<8){shC='lo';shTx='Under 8 °F (general practice): floodback risk'}
   else if(qsh!=null&&Math.abs(o.sh-qsh)>10){shC=o.sh>qsh?'hi':'lo';shTx=`Off the ${qsh} °F quench setting: check the quench valve`}
-  else if(qsh==null&&o.sh>50){shC='hi';shTx='High: discharge runs hot, check the quench'}
-  else{shC='ok';shTx=qsh!=null?`At the ${qsh} °F quench setting`:'Set by the quench, not the charge'}}
+  else{shC=qsh!=null?'ok':'na';shTx=qsh!=null?`Within 10 °F of the ${qsh} °F quench setting`:'Set by the quench, not the charge'}}
  $('kRes').innerHTML=box('Subcooling',o.sc,'°F',scC,scTx)+box('TXV superheat',o.evsh,'°F',evC,evTx)+box('Compressor superheat (quench)',o.sh,'°F',shC,shTx);
  // verdict
  let v=null;
- if(o.sc==null)v=['n','Enter the high-side readings','Subcooling is the main charge check on these systems.'];
- else if(!scT)v=['n',cond==='unknown'?'Pick the room condition at the top':'Cold end: don\'t judge the charge here',cond==='unknown'?'The subcooling target depends on the room air temperature.':'The coil holds little at this condition, so a correct charge shows high subcooling. Judge it at the warm end.'];
- else if(scC==='hi'){v=o.evsh!=null&&o.evsh>15?['r','Looks like a restriction, not overcharge','High subcooling with a starved coil points to a blocked drier, solenoid or TXV. Don\'t remove charge; check the liquid line for a temperature drop.']:['a','Overcharged','Remove charge in small steps, let it settle 10–15 minutes, and log each step below.']}
- else if(scC==='lo'){v=o.evsh!=null&&o.evsh<4?['a','Low subcooling with low superheat','The TXV is overfeeding or the load is light. Check the TXV and bulb before adding charge.']:['a','Undercharged'+(o.evsh==null?'?':''),(o.evsh==null?'Check the sight glass for bubbles, then a':'A')+'dd charge in small steps and log each step below.']}
- else v=['g','Charge looks right for this condition',cond==='moderate'?'Confirm at the warm end before calling it done.':'Log this step to record the final charge.'];
- const extra=[];if(o.sh!=null&&o.sh<8)extra.push('Compressor superheat is low: floodback risk. Check the liquid quench valve.');
- const dl=num(d.dlt);if(dl!=null&&dl>225)extra.push(`Discharge line ${dl.toFixed(0)} °F is over 225 °F.`);
- $('kVerdict').innerHTML=`<div class="flag ${v[0]}"><b>${esc(v[1])}</b><span>${esc(v[2])}</span></div>`+extra.map(x=>`<div class="flag r"><span>${esc(x)}</span></div>`).join('');
- $('kTarget').textContent=air==null?'':`Room air ${air} °F (${cond} end). Subcooling target: ${scT?scT[0]+'–'+scT[1]+' °F'+(own!=null&&cond!=='cold'?' (your setting)':''):'none at the cold end'}${o.scFrom==='liquid'?', from liquid pressure':', from discharge pressure'}.`;
+ if(o.sc==null)v=['n','Enter the high-side readings','Subcooling needs discharge (or liquid) pressure and the liquid line temp.'];
+ else if(!scT)v=['n','No subcooling target entered','The readings above are measured only. Enter this system\'s subcooling target under Settings to get a call against it.'];
+ else if(scC==='hi'){v=o.evsh!=null&&o.evsh>15?['a','Subcooling above target, coil starved','High subcooling together with high TXV superheat can also come from a restriction (drier, solenoid, TXV). Check for a temperature drop along the liquid line before removing charge.']:['a','Subcooling above your target','Above '+own+' °F ±3. If you remove charge, log each step below.']}
+ else if(scC==='lo'){v=o.evsh!=null&&o.evsh<4?['a','Subcooling below target, TXV superheat low','Low subcooling with low TXV superheat can also come from the TXV overfeeding or a light load. Check the TXV and bulb before adding charge.']:['a','Subcooling below your target','Below '+own+' °F ±3. If you add charge, log each step below.']}
+ else v=['g','Subcooling within your target',own+' °F ±3. Log this step to record the charge.'];
+ const extra=[];if(o.sh!=null&&o.sh<8)extra.push(`Compressor superheat ${o.sh.toFixed(1)} °F, under 8 °F. Basis: general practice.`);
+ const dl=num(d.dlt);if(dl!=null&&dl>225)extra.push(`Discharge line ${dl.toFixed(0)} °F, over 225 °F. Basis: Copeland guideline.`);
+ $('kVerdict').innerHTML=`<div class="flag ${v[0]}"><b>${esc(v[1])}</b><span>${esc(v[2])}</span></div>`+extra.map(x=>`<div class="flag x"><span>${esc(x)}</span></div>`).join('');
+ $('kTarget').textContent=air==null?'':`Room air ${air} °F. Subcooling target: ${own!=null?own+' °F ±3 (your setting)':'none entered'}. Subcooling is worked out from ${o.scFrom==='liquid'?'the liquid pressure':'the discharge pressure'}.`;
  // amount row visibility
  document.querySelectorAll('[data-kdir]').forEach(b=>b.classList.toggle('on',b.dataset.kdir===kDir));$('kAmt').hidden=kDir==='none';
  renderKSteps()}
@@ -1349,7 +1342,7 @@ const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r({c
 // one row of the Supabase table
 const rn=v=>{const x=typeof v==='number'?v:num(v);return x==null||!Number.isFinite(x)?null:Math.round(x*1000)/1000};
 function sbRow(u){const o=calc(u),raw={...u};delete raw._local;
- return {id:u.id,unit:u.unit,tested_at:u.t?new Date(u.t).toISOString():null,refrigerant:u.ref||null,air_in_f:rn(u.airT),air_rh:rn(u.airRH),head_psig:rn(u.psig),liquid_psig:rn(u.liqP),sct_f:rn(o.sct),water_in_f:rn(u.ewt),water_out_f:rn(u.lwt),rise_f:rn(o.dt),gpm:rn(o.gpm),approach_f:rn(o.app),heat_btuh:rn(o.thr),could_save_gpm:rn(o.save),subcool_f:rn(o.sc),suction_psig:rn(u.sucP),superheat_f:rn(o.sh),comp_ratio:rn(o.cr),water_dp_psi:rn(o.wdp),full_open_gpm:rn(o.fullGpm),headroom_x:rn(o.hr),avg_amps:rn(o.amps),imbalance_pct:rn(o.imb),pct_rla:rn(o.pctRla),compressor:o.comp.k,findings:o.flags.map(f=>f[1]).join('; '),notes:u.notes||null,air_notes:u.airNotes||null,charge_change_oz:hasChg(u)?rn(chgOzOf(u)):null,nameplate_oz:(num(u.nameLb)!=null||num(u.nameOz)!=null)?rn((num(u.nameLb)||0)*16+(num(u.nameOz)||0)):null,evap_superheat_f:rn(o.evsh),condensate_lb_per_h:rn(o.condLbh),latent_btuh:rn(o.latent),raw,deleted:false,updated_at:new Date().toISOString()}}
+ return {id:u.id,unit:u.unit,tested_at:u.t?new Date(u.t).toISOString():null,refrigerant:u.ref||null,air_in_f:rn(u.airT),air_rh:rn(u.airRH),head_psig:rn(u.psig),liquid_psig:rn(u.liqP),sct_f:rn(o.sct),water_in_f:rn(u.ewt),water_out_f:rn(u.lwt),rise_f:rn(o.dt),gpm:rn(o.gpm),approach_f:rn(o.app),heat_btuh:rn(o.thr),could_save_gpm:rn(o.save),subcool_f:rn(o.sc),suction_psig:rn(u.sucP),superheat_f:rn(o.sh),comp_ratio:rn(o.cr),water_dp_psi:rn(o.wdp),full_open_gpm:rn(o.fullGpm),headroom_x:rn(o.hr),avg_amps:rn(o.amps),imbalance_pct:rn(o.imb),pct_rla:rn(o.pctRla),compressor:o.comp.k,findings:o.flags.filter(f=>'raxog'.includes(f[0])).map(f=>f[1]).join('; '),notes:u.notes||null,air_notes:u.airNotes||null,charge_change_oz:hasChg(u)?rn(chgOzOf(u)):null,nameplate_oz:(num(u.nameLb)!=null||num(u.nameOz)!=null)?rn((num(u.nameLb)||0)*16+(num(u.nameOz)||0)):null,evap_superheat_f:rn(o.evsh),condensate_lb_per_h:rn(o.condLbh),latent_btuh:rn(o.latent),raw,deleted:false,updated_at:new Date().toISOString()}}
 
 // standalone: Supabase REST
 const sbHdr=()=>({apikey:SB_KEY,'x-app-key':pass,'Content-Type':'application/json'});

@@ -1,6 +1,6 @@
 // Offline support. The page itself comes from the network first, so a phone always gets the newest version when it has signal;
 // the saved copy is used only when offline. Libraries and fonts come from the saved copy first.
-const CACHE = 'cwc-v33';
+const CACHE = 'cwc-v34';
 const CORE = ['./', './index.html', './manifest.webmanifest', './vendor/jspdf.umd.min.js', './vendor/jspdf.plugin.autotable.min.js'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
