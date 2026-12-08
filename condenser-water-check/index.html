@@ -672,7 +672,19 @@ function renderOut(){
 const SC={r:'var(--red)',a:'var(--amb)',g:'var(--grn)',n:'var(--mut)'};
 const fdt=t=>t?new Date(t).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'—';
 const uidOf=t=>t.uid||slug(t.unit||'');
-function latest(){const m=new Map();for(const t of tests){const k=uidOf(t),p=m.get(k);if(!p||(t.t||0)>(p.t||0))m.set(k,t)}return [...m.values()]}
+const RUNK=['psig','liqP','llt','ewt','lwt','gpmIn','sucP','sucT','ampA','ampB','ampC','evP','airT'];
+const hasRun=t=>RUNK.some(k=>t[k]!=null&&String(t[k]).trim()!=='');
+// Newest running test per system, with the newest standing test and valve check merged in (each keeps its own date).
+function latestOf(list){const by=new Map();for(const t of list){const k=uidOf(t);(by.get(k)||by.set(k,[]).get(k)).push(t)}
+ const out=[];for(const arr of by.values()){arr.sort((a,b)=>(b.t||0)-(a.t||0));
+  const run=arr.find(hasRun),base=run||arr[0],st=arr.find(t=>num(t.offP)!=null),lk=arr.find(t=>t.leak==='yes'||t.leak==='no');
+  if(base===st&&base===lk&&!run){out.push(base);continue}
+  const c={...base};
+  if(st){c.offP=st.offP;c.offT=st.offT;c._standT=st.t}else{c.offP='';c.offT=''}
+  if(lk){c.leak=lk.leak;c._leakT=lk.t}
+  c._newest=arr[0].t;out.push(c)}
+ return out}
+function latest(){return latestOf(tests)}
 const findTxt=o=>(o.flags.filter(f=>f[0]!=='g').map(f=>f[1]).join(' · '))||(o.flags[0]?o.flags[0][1]:'');
 let chartRows=[],showAll=false,ovRows=[],openH=new Set(),sel=new Set(local('cwc-sel')||[]);
 const SV={r:'var(--s-r)',a:'var(--s-a)',g:'var(--s-g)',n:'var(--s-n)'};
@@ -726,7 +738,7 @@ function repScope(){
  let all=tests.filter(t=>(t.t||0)>=from&&(t.t||0)<=to);
  if(who==='sel')all=all.filter(t=>sel.has(t.id));else if(who)all=all.filter(t=>t.ref===who);
  if(q)all=all.filter(t=>(t.unit||'').toLowerCase().includes(q));
- const m=new Map();for(const t of all){const k=uidOf(t),p=m.get(k);if(!p||(t.t||0)>(p.t||0))m.set(k,t)}
+ const m=new Map();for(const t of latestOf(all))m.set(uidOf(t),t)
  const lat=[...m.values()].map(u=>({u,o:calc(u)}));
  return {all,lat,label:label+(who==='sel'?', ticked tests':who?', '+who:'')+(q?', systems matching "'+$('rFind').value.trim()+'"':'')}}
 
@@ -842,7 +854,7 @@ const DCOL=[
  ['Disch line °F',(u)=>dv(u.dlt,1)],['Suction psig',(u)=>dv(u.sucP,0)],['Suction line °F',(u)=>dv(u.sucT,1)],['SH comp °F',(u,o)=>dv(o.sh,1)],
  ['Evap psig',(u)=>dv(u.evP,1)],['Evap out °F',(u)=>dv(u.evOutT,1)],['TXV SH °F',(u,o)=>dv(o.evsh,1)],['Room °F',(u)=>dv(u.airT,1)],['RH %',(u)=>dv(u.airRH,0)],
  ['Water in °F',(u)=>dv(u.ewt,1)],['Water out °F',(u)=>dv(u.lwt,1)],['Rise °F',(u,o)=>dv(o.dt,1)],['gpm',(u,o)=>dv(o.gpm,1)],['Approach °F',(u,o)=>dv(o.app,1)],['Heat BTU/h',(u,o)=>o.thr==null?'':Math.round(o.thr).toLocaleString()],['UA BTU/h·°F',(u,o)=>o.ua==null?'':Math.round(o.ua).toLocaleString()],
- ['Volts',(u)=>dv(u.volts,0)],['Amps avg',(u,o)=>dv(o.amps,1)],['% RLA',(u,o)=>dv(o.pctRla,0)],['Standing psig',(u)=>dv(u.offP,0)],['Standing °F',(u)=>dv(u.offT,1)],
+ ['Volts',(u)=>dv(u.volts,0)],['Amps avg',(u,o)=>dv(o.amps,1)],['% RLA',(u,o)=>dv(o.pctRla,0)],['Standing psig',(u)=>dv(u.offP,0)+(u._standT&&u._standT!==u.t&&dv(u.offP,0)?' ('+dd(u._standT)+')':'')],['Standing °F',(u)=>dv(u.offT,1)],
  ['Notes',(u)=>String(u.notes||'').replace(/\s+/g,' ').trim()]];
 const DA=[0,1,2,3,4,5,6,7,8,9,10,11,12,13],DB=[0,14,15,16,17,18,19,20,21,22,23,24,25,26];
 const dTbl=(idx,tests,first)=>({c:(first?['System']:[]).concat(idx.map(i=>DCOL[i][0])),n:idx.map((i,j)=>j+(first?1:0)).filter((x,j)=>idx[j]!==0&&idx[j]!==26),w:idx.includes(26)?(first?idx.length:idx.length-1):-1,
@@ -1225,7 +1237,7 @@ function renderOverview(){
  const acts=u=>{const n=tests.filter(t=>uidOf(t)===uidOf(u)).length;
   if(delAsk===u.id)return `<td class="acts2"><span class="small mut">Delete</span><button type="button" class="ghost" data-del="${esc(u.id)}" data-lbl="This test">This test</button><button type="button" class="ghost dz" data-delall="${esc(uidOf(u))}">All ${n} tests</button><button type="button" class="ghost" data-cancel>Cancel</button></td>`;
   return `<td class="acts2"><button type="button" class="ghost" data-ed="${esc(u.id)}">Edit</button>${n>1&&!showAll?`<button type="button" class="ghost" data-ask="${esc(u.id)}">Delete…</button>`:`<button type="button" class="ghost" data-del="${esc(u.id)}">Delete</button>`}</td>`};
- const cells=(u,o)=>`<td>${esc(fdt(u.t))}</td><td class="n">${esc(u.airT||'—')}</td><td class="n"><b>${o.gpm==null?'—':(o.floor?'≥':'')+o.gpm.toFixed(2)}</b></td><td class="n">${f1(o.dt)}</td><td class="n">${f1(o.app)}</td><td class="n">${f1(o.sct)}</td><td class="n">${f1(o.sc)}</td><td class="n">${f1(o.sh)}</td><td class="n">${o.cr==null?'—':o.cr.toFixed(1)}</td><td class="n">${f1(o.wdp)}</td><td class="n">${o.hr==null?'—':o.hr.toFixed(1)+'×'}</td><td class="n">${o.pctRla==null?'—':o.pctRla.toFixed(0)+'%'}</td><td class="n">${o.imb==null?'—':o.imb.toFixed(1)+'%'}</td><td class="n">${o.save==null?'—':o.save.toFixed(2)}</td><td><span style="color:${SC[o.comp.s]};font-weight:600">${esc(o.comp.k)}</span></td><td class="fd"><span class="dot" style="background:${SC[o.worst]}"></span>${esc(findTxt(o))}</td>${acts(u)}`;
+ const cells=(u,o)=>`<td>${esc(fdt(u.t))}${u._standT&&u._standT!==u.t?`<div class="small mut">standing test ${esc(dd(u._standT))}</div>`:''}</td><td class="n">${esc(u.airT||'—')}</td><td class="n"><b>${o.gpm==null?'—':(o.floor?'≥':'')+o.gpm.toFixed(2)}</b></td><td class="n">${f1(o.dt)}</td><td class="n">${f1(o.app)}</td><td class="n">${f1(o.sct)}</td><td class="n">${f1(o.sc)}</td><td class="n">${f1(o.sh)}</td><td class="n">${o.cr==null?'—':o.cr.toFixed(1)}</td><td class="n">${f1(o.wdp)}</td><td class="n">${o.hr==null?'—':o.hr.toFixed(1)+'×'}</td><td class="n">${o.pctRla==null?'—':o.pctRla.toFixed(0)+'%'}</td><td class="n">${o.imb==null?'—':o.imb.toFixed(1)+'%'}</td><td class="n">${o.save==null?'—':o.save.toFixed(2)}</td><td><span style="color:${SC[o.comp.s]};font-weight:600">${esc(o.comp.k)}</span></td><td class="fd"><span class="dot" style="background:${SC[o.worst]}"></span>${esc(findTxt(o))}</td>${acts(u)}`;
  $('ovb').innerHTML=rows.length?rows.map(({u,o})=>{const k=uidOf(u),all=(byU.get(k)||[]).slice().sort((a,b)=>(b.t||0)-(a.t||0)),n=all.length,open=!showAll&&openH.has(k);
   let h=`<tr${sel.has(u.id)?' class="on"':''}><td class="ck"><input type="checkbox" data-sel="${esc(u.id)}"${sel.has(u.id)?' checked':''} aria-label="Chart ${esc(u.unit)}"></td><td><b>${esc(u.unit)}</b><div class="small mut">${esc(u.ref)}${!showAll&&n>1?` · <button type="button" class="lnk small" data-h="${esc(k)}">${open?'Hide':'Show'} ${n} tests</button>`:''}</div></td>${cells(u,o)}</tr>`;
   if(open)h+=all.slice(1).map(t=>`<tr class="hist${sel.has(t.id)?' on':''}"><td class="ck"><input type="checkbox" data-sel="${esc(t.id)}"${sel.has(t.id)?' checked':''} aria-label="Chart ${esc(t.unit)} ${esc(fdt(t.t))}"></td><td class="mut">earlier</td>${cells(t,calc(t))}</tr>`).join('');
