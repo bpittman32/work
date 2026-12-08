@@ -547,6 +547,7 @@ tnet:'Each reading at the baseline visit, at the latest visit, and the differenc
 tcharts:'One small chart per reading, so each keeps its own scale. The dashed line is the baseline. Hollow dots are flow estimated from the water rise on visits without a flow reading, assuming the same heat load as the baseline.',
 cond:'Optional. Weigh what drains off the coil over a timed period. The app turns it into lb per hour and latent load: about 1,060 BTU per lb of water, or about 1,204 per lb if it came off as frost melted at defrost. That needs no airflow measurement.',
 latent:'Condensate rate × heat per lb (1,060 BTU/lb as water, 1,204 as frost). The moisture-removal part of the evaporator load.',
+ua:'How much heat the barrel moves per °F between refrigerant and water: heat to water ÷ log-mean temperature difference (SCT against water in and out). It stays about the same as load and flow change, and only moves when the barrel itself changes (fouling, oil, non-condensables, liquid covering tubes), so it is the number to compare before and after a fix. Pass count doesn\'t change how it is worked out.',
 evload:'Heat to water minus compressor heat: the evaporator load the condenser is rejecting. Needs a measured flow plus volts, amps and phase.',
 latshare:'Latent load as a share of the evaporator load from the water side. The rest is sensible (air cooling). If it comes out over 100%, a reading is off.',
 ctd:'How much colder than the room air the coil must run to pull heat out of it. 10–20 °F is typical; 15 °F is the default.',
@@ -582,6 +583,7 @@ function calc(d){
  else{const ev=num(d.evap);const thr=(ev||0)+(o.compBtu||0);
   o.gpm=(thr>0&&o.dt>0)?thr/(500*o.dt):null;o.floor=!ev}
  o.thr=(o.gpm!=null&&o.dt!=null)?500*o.gpm*o.dt:null;
+ {const wi=num(d.ewt),wo=num(d.lwt);o.ua=null;o.lmtd=null;if(o.thr&&o.sct!=null&&wi!=null&&wo!=null&&wo>wi&&o.sct>wo){const d1=o.sct-wi,d2=o.sct-wo;o.lmtd=(d1-d2)/Math.log(d1/d2);o.ua=o.thr/o.lmtd}}
  const tS=num(cfg.tSct),tA=num(cfg.tApp);o.save=null;o.newGpm=null;
  if(o.thr>0&&tS!=null&&tA!=null&&ewt!=null){const nl=tS-tA;
   if(nl>lwt&&nl>ewt){o.newGpm=o.thr/(500*(nl-ewt));o.save=Math.max(0,o.gpm-o.newGpm)}else o.save=0}
@@ -648,7 +650,7 @@ function readForm(){const d={method};for(const k of FIELDS)d[k]=$(k).value;retur
 function renderOut(){
  const d=readForm(),o=calc(d);
  $('oG').innerHTML=(o.gpm==null?'—':(o.floor?'≥ ':'')+o.gpm.toFixed(2))+' <small>gpm</small>';
- const G=[['Water',[['Water rise ΔT',o.dt,v=>f1(v)+' °F','rise'],['Approach',o.app,v=>f1(v)+' °F','app'],['Heat to water',o.thr,v=>f0(v)+' BTU/h','thr'],['Water ΔP',o.wdp,v=>f1(v)+' psi','wdp'],['Valve full open',o.fullGpm,v=>v.toFixed(2)+' gpm'+(o.hr?' ('+o.hr.toFixed(1)+'×)':''),'full'],[o.fouled?'Flow at target, cleaned':'Flow at target',o.newGpm,v=>v.toFixed(2)+' gpm','tflow'],[o.fouled?'Could save, cleaned':'Could save',o.save,v=>v.toFixed(2)+' gpm','save']]],
+ const G=[['Water',[['Water rise ΔT',o.dt,v=>f1(v)+' °F','rise'],['Approach',o.app,v=>f1(v)+' °F','app'],['Heat to water',o.thr,v=>f0(v)+' BTU/h','thr'],['Barrel UA',o.ua,v=>f0(v)+' BTU/h per °F','ua'],['Water ΔP',o.wdp,v=>f1(v)+' psi','wdp'],['Valve full open',o.fullGpm,v=>v.toFixed(2)+' gpm'+(o.hr?' ('+o.hr.toFixed(1)+'×)':''),'full'],[o.fouled?'Flow at target, cleaned':'Flow at target',o.newGpm,v=>v.toFixed(2)+' gpm','tflow'],[o.fouled?'Could save, cleaned':'Could save',o.save,v=>v.toFixed(2)+' gpm','save']]],
   ['Refrigerant',[['SCT',o.sct,v=>f1(v)+' °F','sct'],['Bubble / dew',d.ref==='R-407C'&&o.bub!=null?o.bub:null,()=>f0(o.bub)+' / '+f0(o.dew)+' °F','glide'],[o.scFrom==='liquid'?'Subcooling (liquid pressure)':'Subcooling (discharge pressure)',o.sc,v=>f1(v)+' °F','sc'],['Discharge − liquid pressure',o.hsDrop,v=>f1(v)+' psi','hsdrop'],['Suction SST',o.sst,v=>f1(v)+' °F','sst'],['Superheat',o.sh,v=>f1(v)+' °F','sh'],['Compression ratio',o.cr,v=>v.toFixed(1),'cr'],['Standing vs sat.',o.nc,v=>(v>=0?'+':'')+f1(v)+' psi','nc']]],
   ['Evaporator',[['Condensate',o.condLbh,v=>v.toFixed(2)+' lb/h','cond'],['Latent load',o.latent,v=>f0(v)+' BTU/h','latent'],['Evap load from water side',o.evLoad,v=>f0(v)+' BTU/h','evload'],['Latent share',o.latShare,v=>v.toFixed(0)+'%','latshare'],['Evap temp',o.est,v=>f1(v)+' °F','est'],['Coil TD',o.td,v=>f1(v)+' °F','td'],['Air dew point',o.adp,v=>f1(v)+' °F'+(o.est!=null?(o.est<v?(o.est<32?', frosting':', coil wet'):', coil dry'):''),'adp']]],
   ['Compressor',[['Average amps',o.amps,v=>f1(v)+' A','amps'],['Phase imbalance',o.imb,v=>v.toFixed(1)+'%','imb'],['Amps vs RLA',o.pctRla,v=>v.toFixed(0)+'%','rla'],['Compressor heat',o.compBtu,v=>f0(v)+' BTU/h','cheat'],['Share of water heat',o.share,v=>v.toFixed(0)+'%','share']]]];
@@ -829,11 +831,11 @@ const DCOL=[
  ['Head psig',(u)=>dv(u.psig,0)],['SCT °F',(u,o)=>dv(o.sct,1)],['Liquid °F',(u)=>dv(u.llt,1)],['Subcool °F',(u,o)=>dv(o.sc,1)],
  ['Disch line °F',(u)=>dv(u.dlt,1)],['Suction psig',(u)=>dv(u.sucP,0)],['Suction line °F',(u)=>dv(u.sucT,1)],['SH comp °F',(u,o)=>dv(o.sh,1)],
  ['Evap psig',(u)=>dv(u.evP,1)],['Evap out °F',(u)=>dv(u.evOutT,1)],['TXV SH °F',(u,o)=>dv(o.evsh,1)],['Room °F',(u)=>dv(u.airT,1)],['RH %',(u)=>dv(u.airRH,0)],
- ['Water in °F',(u)=>dv(u.ewt,1)],['Water out °F',(u)=>dv(u.lwt,1)],['Rise °F',(u,o)=>dv(o.dt,1)],['gpm',(u,o)=>dv(o.gpm,1)],['Approach °F',(u,o)=>dv(o.app,1)],['Heat BTU/h',(u,o)=>o.thr==null?'':Math.round(o.thr).toLocaleString()],
+ ['Water in °F',(u)=>dv(u.ewt,1)],['Water out °F',(u)=>dv(u.lwt,1)],['Rise °F',(u,o)=>dv(o.dt,1)],['gpm',(u,o)=>dv(o.gpm,1)],['Approach °F',(u,o)=>dv(o.app,1)],['Heat BTU/h',(u,o)=>o.thr==null?'':Math.round(o.thr).toLocaleString()],['UA BTU/h·°F',(u,o)=>o.ua==null?'':Math.round(o.ua).toLocaleString()],
  ['Volts',(u)=>dv(u.volts,0)],['Amps avg',(u,o)=>dv(o.amps,1)],['% RLA',(u,o)=>dv(o.pctRla,0)],['Standing psig',(u)=>dv(u.offP,0)],['Standing °F',(u)=>dv(u.offT,1)],
  ['Notes',(u)=>String(u.notes||'').replace(/\s+/g,' ').trim()]];
-const DA=[0,1,2,3,4,5,6,7,8,9,10,11,12,13],DB=[0,14,15,16,17,18,19,20,21,22,23,24,25];
-const dTbl=(idx,tests,first)=>({c:(first?['System']:[]).concat(idx.map(i=>DCOL[i][0])),n:idx.map((i,j)=>j+(first?1:0)).filter((x,j)=>idx[j]!==0&&idx[j]!==25),w:idx.includes(25)?(first?idx.length:idx.length-1):-1,
+const DA=[0,1,2,3,4,5,6,7,8,9,10,11,12,13],DB=[0,14,15,16,17,18,19,20,21,22,23,24,25,26];
+const dTbl=(idx,tests,first)=>({c:(first?['System']:[]).concat(idx.map(i=>DCOL[i][0])),n:idx.map((i,j)=>j+(first?1:0)).filter((x,j)=>idx[j]!==0&&idx[j]!==26),w:idx.includes(26)?(first?idx.length:idx.length-1):-1,
  r:tests.map(u=>{const o=calc(u);return (first?[u.unit]:[]).concat(idx.map(i=>DCOL[i][1](u,o)))})});
 function secDataLatest(S){const rows=S.lat.slice().sort((a,b)=>(a.u.unit||'').localeCompare(b.u.unit||'',undefined,{numeric:true})).map(r=>r.u);
  return {key:'dlat',h:'Latest test, every system',tabs:[{cap:'Refrigerant and air',...dTbl(DA,rows,true)},{cap:'Water, electrical and standing test',...dTbl(DB,rows,true)}]}}
@@ -901,7 +903,7 @@ function detailRows(u){const out=[];for(const [l,k,un] of DETAIL_IN){let v;
  if(u.evap)out.push(['Evaporator load entered',u.evap+' BTU/h']);
  if(u.condLb||u.condOz)out.push(['Condensate',`${u.condLb||0} lb ${u.condOz||0} oz over ${u.condMin||'—'} min (${u.condType==='frost'?'frost':'water'})`]);
  return out}
-function calcRows(o){const R=[['SCT',o.sct,'°F',1],['Subcooling',o.sc,'°F',1],['Superheat at compressor',o.sh,'°F',1],['TXV superheat',o.evsh,'°F',1],['Compression ratio',o.cr,'',1],['Water rise',o.dt,'°F',1],['Approach',o.app,'°F',1],['Flow used',o.gpm,'gpm',2],['Heat to water',o.thr,'BTU/h',0],['Water ΔP',o.wdp,'psi',1],['Valve headroom',o.hr,'×',1],['Flow at target SCT',o.newGpm,'gpm',2],['Could save',o.save,'gpm',2],['Evap temp',o.est,'°F',1],['Coil TD',o.td,'°F',1],['Air dew point',o.adp,'°F',1],['Average amps',o.amps,'A',1],['Phase imbalance',o.imb,'%',1],['% of RLA',o.pctRla,'%',0],['Compressor heat',o.compBtu,'BTU/h',0],['Share of water heat',o.share,'%',0],['Condensate',o.condLbh,'lb/h',2],['Latent load',o.latent,'BTU/h',0],['Standing vs saturation',o.nc,'psi',1]];
+function calcRows(o){const R=[['SCT',o.sct,'°F',1],['Subcooling',o.sc,'°F',1],['Superheat at compressor',o.sh,'°F',1],['TXV superheat',o.evsh,'°F',1],['Compression ratio',o.cr,'',1],['Water rise',o.dt,'°F',1],['Approach',o.app,'°F',1],['Flow used',o.gpm,'gpm',2],['Heat to water',o.thr,'BTU/h',0],['Barrel UA',o.ua,'BTU/h per °F',0],['Water ΔP',o.wdp,'psi',1],['Valve headroom',o.hr,'×',1],['Flow at target SCT',o.newGpm,'gpm',2],['Could save',o.save,'gpm',2],['Evap temp',o.est,'°F',1],['Coil TD',o.td,'°F',1],['Air dew point',o.adp,'°F',1],['Average amps',o.amps,'A',1],['Phase imbalance',o.imb,'%',1],['% of RLA',o.pctRla,'%',0],['Compressor heat',o.compBtu,'BTU/h',0],['Share of water heat',o.share,'%',0],['Condensate',o.condLbh,'lb/h',2],['Latent load',o.latent,'BTU/h',0],['Standing vs saturation',o.nc,'psi',1]];
  return R.filter(r=>r[1]!=null).map(([l,v,un,dp])=>[l,(dp===0?Math.round(v).toLocaleString():v.toFixed(dp))+(un?' '+un:'')])}
 function secDetail(S){const rows=S.lat.slice().sort((a,b)=>SEV[a.o.worst]-SEV[b.o.worst]||(a.u.unit||'').localeCompare(b.u.unit||'',undefined,{numeric:true}));
  return {key:'det',h:'System details',p:['The latest test of each system in this period: every reading entered, every calculated result, and the findings with what to do.'],
@@ -914,7 +916,7 @@ function secDetail(S){const rows=S.lat.slice().sort((a,b)=>SEV[a.o.worst]-SEV[b.
 
 function secMethods(){return {key:'meth',h:'Methods and limits',p:[
  'Saturation temperatures come from CoolProp pressure–temperature tables for R-404A, R-407C, R-134a and R-410A. SCT is the saturation temperature at the discharge pressure (the midpoint of bubble and dew for R-407C). Subcooling is the bubble point at the liquid pressure, or the discharge pressure when no liquid pressure is entered, minus the liquid line temperature. Superheat is the suction line temperature minus the dew point at suction pressure; TXV superheat uses the evap pressure and evap outlet temperature.',
- 'Heat to water = 500 × gpm × water rise. Approach = SCT − water out. Compressor heat = volts × average amps × 1.732 (3-phase) × 0.85 power factor × 3.412 BTU/h per watt. A compressor is ruled out when amps are at or under RLA, the discharge line is under 225 °F and the water heat is more than the compressor heat.',
+ 'Heat to water = 500 × gpm × water rise. Approach = SCT − water out. Barrel UA = heat to water ÷ log-mean temperature difference between SCT and the water in and out temperatures. Compressor heat = volts × average amps × 1.732 (3-phase) × 0.85 power factor × 3.412 BTU/h per watt. A compressor is ruled out when amps are at or under RLA, the discharge line is under 225 °F and the water heat is more than the compressor heat.',
  `Flow at target assumes the same heat load with the Penn valve raised until SCT reaches the ${cfg.tSct||95} °F target and water leaves at the target minus a ${cfg.tApp||8} °F approach. Gallons a day assume continuous running. On visits without a flow reading, Trends estimates flow from the water rise relative to the baseline, assuming the same heat load.`,
  'Thresholds: rise under 10 °F wastes water, 10–15 °F has room to cut flow; approach over 15 °F with head at target means fouling or charge; subcooling over 15 °F with a large approach suggests overcharge; standing pressure more than 10 psi above saturation suggests non-condensables; discharge line over 225 °F, phase imbalance over 10 %, TXV superheat under 4 or over 15 °F, and compressor superheat under 8 °F are flagged.']}}
 
@@ -994,6 +996,7 @@ const MET=[
  ['gpm','Flow','gpm',(u,o)=>o.gpm,2],
  ['dt','Water rise','°F',(u,o)=>o.dt,1],
  ['app','Approach','°F',(u,o)=>o.app,1],
+ ['ua','Barrel UA','BTU/h per °F',(u,o)=>o.ua,0],
  ['psig','Discharge pressure','psig',u=>num(u.psig),0],
  ['sct','SCT','°F',(u,o)=>o.sct,1],
  ['sc','Subcooling','°F',(u,o)=>o.sc,1],
