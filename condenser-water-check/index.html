@@ -484,7 +484,7 @@ td button{min-height:36px;padding:4px 10px;font-size:13px}
 <section class="band"><div class="wrap">
 <div class="rhead"><h2 style="margin:0 0 12px">Reports</h2></div>
 <div class="rctl">
- <label>Report<select id="rType"><option value="data" selected>Data only</option><option value="full">Full report</option><option value="action">Needs attention</option><option value="findings">Flags by type</option><option value="comp">Compressor limits</option><option value="hist">System history (before and after)</option></select></label>
+ <label>Report<select id="rType"><option value="data" selected>Data only</option><option value="full">Full report</option><option value="action">Needs attention</option><option value="findings">Flags by type</option><option value="comp">Compressor limits</option><option value="nc">Non-condensables tests</option><option value="hist">System history (before and after)</option></select></label>
  <label>Period<select id="rPer"><option value="all">All tests</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="year">This year</option><option value="custom">Custom dates</option></select></label>
  <label class="rcus" hidden>From<input id="rFrom" type="date"></label>
  <label class="rcus" hidden>To<input id="rTo" type="date"></label>
@@ -753,6 +753,20 @@ function repScope(){
 const KIND={r:'Against its targets',a:'Against its targets',g:'Against its targets',x:'Outside a limit',o:'Observed',m:'Measured'};
 const flagLine=f=>f[2]+(f[3]?` Basis: ${f[3]}.`:'');
 
+const f0n=v=>v==null?'—':String(Math.round(v));
+// every standing (compressor off) test for the systems given, oldest first within each system
+function ncTests(all,uids){return all.filter(t=>num(t.offP)!=null&&num(t.offT)!=null&&(!uids||uids.has(uidOf(t))))
+ .sort((a,b)=>(a.unit||'').localeCompare(b.unit||'',undefined,{numeric:true})||(a.t||0)-(b.t||0)).map(u=>({u,o:calc(u)}))}
+function ncItems(S,key){const uids=new Set(pickRows(key,S).map(r=>uidOf(r.u)));
+ return ncTests(S.all,uids).filter(r=>r.o.nc!=null).map(r=>({name:r.u.unit+' · '+dd(r.u.t),k:r.o.nc>10?'x':'m',v:Math.max(0,r.o.nc),v2:0,label:(r.o.nc>0?'+':'')+r.o.nc.toFixed(1)+' psi'}))}
+function secNC(S){const rows=ncTests(S.all);
+ const over=rows.filter(r=>r.o.nc!=null&&r.o.nc>10).length,sys=new Set(rows.map(r=>uidOf(r.u))).size;
+ return {key:'nc',h:'Non-condensables (standing) tests',
+  p:[rows.length?`${rows.length} standing test${rows.length>1?'s':''} on ${sys} system${sys>1?'s':''} in this period. ${over} read more than 10 psi over saturation.`:'No standing tests in this period.',
+   'Compressor off and settled: head pressure against the clean-refrigerant saturation pressure at the liquid temperature at the barrel outlet. More than about 10 psi over is the general-practice sign of non-condensables. Gauge accuracy, where the temperature is taken, and a barrel that has not settled all move this number.'],
+  t:rows.length?{c:['System','Tested','Standing psig','Liquid temp °F','Clean saturation psig','Over saturation psi','Over 10 psi','Notes'],n:[2,3,4,5],w:7,
+   r:rows.map(({u,o})=>[u.unit,fdt(u.t),f0n(num(u.offP)),f1(num(u.offT)),o.offSat==null?'—':o.offSat.toFixed(1),o.nc==null?'—':(o.nc>0?'+':'')+o.nc.toFixed(1),o.nc==null?'—':o.nc>10?'Yes':'No',(u.notes||'').trim()])}:null}}
+
 function secSummary(S){const {lat,all}=S;
  const tot=lat.reduce((s,r)=>s+(r.o.gpm||0),0),sav=lat.reduce((s,r)=>s+(r.o.save||0),0),well=num(cfg.well);
  const c=k=>lat.filter(r=>r.o.worst===k).length,nt=c('n'),wt=lat.length-nt,nf=lat.filter(r=>r.o.nflag>0).length;
@@ -800,7 +814,7 @@ const saveSecOff=()=>local('cwc-secoff',secOff);
 function sysList(S){return S.lat.map(r=>({k:uidOf(r.u),n:r.u.unit||'',w:r.o.worst})).sort((a,b)=>a.n.localeCompare(b.n,undefined,{numeric:true}))}
 function pickRows(key,S){const off=offSet(key);return S.lat.filter(r=>!off.has(uidOf(r.u)))}
 function sysLabel(key,S){const all=sysList(S),off=offSet(key),on=all.filter(x=>!off.has(x.k)).length;return on===all.length?`All ${all.length}`:`${on} of ${all.length}`}
-const CHART_TITLE={sum:'Flow by system',act:'Water the targets would save, by system',find:'Systems with each flag',comp:'Compressor amps as % of RLA',hist:'Flow over time'};
+const CHART_TITLE={sum:'Flow by system',act:'Water the targets would save, by system',find:'Systems with each flag',comp:'Compressor amps as % of RLA',nc:'Standing pressure over saturation, every test',hist:'Flow over time'};
 
 function barRows(items,max,unit,ref){// items: {name,k,v,v2,label}
  if(!items.length)return '<p class="none">No systems selected, or nothing to show for them.</p>';
@@ -819,6 +833,7 @@ function chartBody(key,S){const rows=pickRows(key,S);
   const it=rows.filter(r=>r.o.pctRla!=null).sort((a,b)=>b.o.pctRla-a.o.pctRla).map(r=>({name:r.u.unit,k:vk[r.o.comp.k]||'n',v:r.o.pctRla,v2:0,label:r.o.pctRla.toFixed(0)+'%'}));
   const nc=rows.filter(r=>r.o.pctRla==null).length;
   return (it.length?barRows(it,Math.max(110,...it.map(i=>i.v)),'',100)+'<p class="small mut">Line marks 100% of the nameplate RLA. Diamond: outside a limit.</p>':'<p class="none">No amps and RLA recorded for the selected systems.</p>')+(nc?`<p class="small mut">${nc} selected system${nc>1?'s have':' has'} no amps or RLA yet.</p>`:'')}
+ if(key==='nc'){const it=ncItems(S,key);return it.length?barRows(it,Math.max(12,...it.map(i=>i.v)),'',10)+'<p class="small mut">One bar per standing test. Line marks 10 psi (general practice). Diamond: over 10 psi.</p>':'<p class="none">No standing tests for the selected systems.</p>'}
  if(key==='hist')return `<div class="hfig" data-hist="1"><svg role="img" aria-label="Flow over time for the selected systems"></svg></div><div class="hleg"></div>`;
  return ''}
 
@@ -886,7 +901,7 @@ async function exportCsv(){const S=repScope(),d=new Date(),stamp=`${d.getFullYea
  try{await dl.save({filename:name,data:text});$('rMsg').textContent='CSV saved: '+name}catch(e){$('rMsg').textContent=e&&e.code==='declined'?'Download cancelled.':'The CSV couldn\'t be saved here ('+(e&&e.code||'error')+').'}}
 
 function buildReport(){const S=repScope(),type=$('rType').value;lastS=S;
- const secs=type==='data'?[secDataLatest(S),secDataSystems(S)]:type==='action'?[secSummary(S),secAction(S)]:type==='findings'?[secSummary(S),secFindings(S)]:type==='comp'?[secComp(S)]:type==='hist'?[secHist(S)]:[secSummary(S),secWater(S),secAction(S),secFindings(S),secDetail(S),secComp(S),secCharge(S),secHist(S),secMethods()];
+ const secs=type==='data'?[secDataLatest(S),secNC(S),secDataSystems(S)]:type==='nc'?[secNC(S)]:type==='action'?[secSummary(S),secAction(S)]:type==='findings'?[secSummary(S),secFindings(S)]:type==='comp'?[secComp(S)]:type==='hist'?[secHist(S)]:[secSummary(S),secWater(S),secAction(S),secFindings(S),secDetail(S),secComp(S),secNC(S),secCharge(S),secHist(S),secMethods()];
  const title=$('rType').selectedOptions[0].textContent.replace(/:.*/,'');
  return {title:'Refrigeration system check: '+title.toLowerCase(),meta:`${S.label} · made ${new Date().toLocaleString([],{year:'numeric',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}`,secs}}
 
@@ -993,6 +1008,7 @@ function pdfReport(){const R=buildReport(),S=lastS,plain=$('rType').value==='dat
   if(key==='find'){const g=new Map();for(const r of rows)for(const f of r.o.flags)if('raxo'.includes(f[0])){const e=g.get(f[1])||{k:f[0],n:0};e.n++;g.set(f[1],e)}
    const it=[...g.entries()].sort((a,b)=>SEV[a[1].k]-SEV[b[1].k]||b[1].n-a[1].n).map(([name,e])=>({name,k:e.k,v:e.n,v2:0,label:e.n+(e.n===1?' system':' systems')}));bars('Systems with each flag',it,Math.max(1,rows.length))}
   if(key==='comp'){const vk={'Within limits':'m','Outside limits':'x','Not checked':'n'};const it=rows.filter(r=>r.o.pctRla!=null).sort((a,b)=>b.o.pctRla-a.o.pctRla).map(r=>({name:r.u.unit,k:vk[r.o.comp.k]||'n',v:r.o.pctRla,v2:0,label:r.o.pctRla.toFixed(0)+'%'}));bars('Compressor amps as % of RLA (dashed line: 100%)',it,Math.max(110,...it.map(i=>i.v)),100)}
+  if(key==='nc'){const it=ncItems(S,key);if(it.length)bars('Standing pressure over saturation, every test (dashed line: 10 psi)',it,Math.max(12,...it.map(i=>i.v)),10)}
   if(key==='hist'){const sel=rows.map(r=>uidOf(r.u));const series=sel.map(k=>S.all.filter(t=>uidOf(t)===k).sort((a,b)=>(a.t||0)-(b.t||0)).map(t=>({t:t.t||0,g:calc(t).gpm,u:t})).filter(p=>p.g!=null)).filter(s=>s.length).sort((a,b)=>(a[0].u.unit||'').localeCompare(b[0].u.unit||'',undefined,{numeric:true})).slice(0,8);lines('Flow over time (gpm)',series)}};
  // cover
  fill(PC.co);doc.rect(0,0,W,6,'F');doc.setFont('helvetica','bold');doc.setFontSize(22);col(PC.ink);const tl=doc.splitTextToSize(pt(R.title.replace(/^./,c=>c.toUpperCase())),CW);doc.text(tl,M,y+22);y+=22+tl.length*26;
